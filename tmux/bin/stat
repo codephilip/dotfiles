@@ -8,6 +8,7 @@
 #             machine: user | host | os | kernel | ip | vpn | ssh
 #             pane:    git <path> | tf <path> | remote <pane_tty>
 #             cloud:   k8s | kns | aws | gcloud | docker
+#             cluster: pods | pending | failing | nodes | kage   (live, cached)
 #   template  printf format for the value, e.g. ' cpu %s ' -- the
 #             output is EMPTY (template and all) when there is no
 #             value: no battery on a desktop, no repo, no k8s context.
@@ -263,6 +264,107 @@ docker_ctx() {
   [ -n "$c" ] && [ "$c" != default ] && printf '%s' "$c"
 }
 
+# --- Live cluster readings ---------------------------------
+# The only readings that leave the machine: they ask the cluster's API
+# server. A status line must never wait on that, so:
+#
+#   * each reading only reads a cache file, and prints at once;
+#   * when the cache is older than TMUX_K8S_TTL seconds (default 30), a
+#     DETACHED background refresh runs one `kubectl get pods` and one
+#     `kubectl get nodes` -- with a request timeout and stdin closed, so
+#     an auth plugin that wants a login fails instead of prompting;
+#   * a lock directory stops several readings (and several sessions)
+#     refreshing at once.
+#
+# TMUX_K8S_SCOPE=namespace limits pods to the current namespace instead
+# of the whole cluster (-A), for big clusters or narrow RBAC.
+# TMUX_K8S_TTL=0 never refreshes: the cache is left as it is.
+#
+# Cache line: "<epoch> ok <running> <notready> <pending> <failing>
+# <completed> <total> <nodes_ready> <nodes_total>", or "<epoch> err".
+K8S_TTL=${TMUX_K8S_TTL:-30}
+K8S_SCOPE=${TMUX_K8S_SCOPE:-all}
+
+k8s_cache_file() {
+  local dir="${TMPDIR:-/tmp}/tmux-stat-$(id -u)" ctx
+  mkdir -p "$dir"
+  ctx=$(k8s | tr -d '\n' | tr -c 'A-Za-z0-9_.-' '_')
+  printf '%s/k8s-%s-%s' "$dir" "${ctx:-none}" "$K8S_SCOPE"
+}
+
+k8s_refresh() {   # runs detached; writes the cache line
+  local cache=$1 lock="$1.lock" ns_flag="-A" st_col=4 pods nodes line
+  # A lock older than a minute is from a refresh that died; take it over.
+  if [ -d "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then
+    rmdir "$lock" 2>/dev/null
+  fi
+  mkdir "$lock" 2>/dev/null || return 0          # someone else is on it
+  # Expanded now, not at exit: $lock is a local and is gone by then.
+  # shellcheck disable=SC2064
+  trap "rmdir '$lock' 2>/dev/null" EXIT
+  if [ "$K8S_SCOPE" = namespace ]; then ns_flag="-n $(kns)"; st_col=3; fi
+  # shellcheck disable=SC2086
+  if pods=$(kubectl get pods $ns_flag --no-headers --request-timeout=10s </dev/null 2>/dev/null); then
+    nodes=$(kubectl get nodes --no-headers --request-timeout=10s </dev/null 2>/dev/null || true)
+    line=$(printf '%s\n' "$pods" | awk -v c="$st_col" '
+      NF == 0 { next }
+      {
+        total++
+        split($(c - 1), rd, "/"); st = $c
+        if (st == "Completed" || st == "Succeeded") completed++
+        else if (st == "Running") { if (rd[1] == rd[2]) running++; else notready++ }
+        else if (st ~ /^(Pending|ContainerCreating|PodInitializing|Init:[0-9]+\/[0-9]+|Terminating)$/) pending++
+        else failing++        # CrashLoopBackOff, Error, ImagePullBackOff, OOMKilled, Evicted, ...
+      }
+      END { printf "%d %d %d %d %d %d", running, notready, pending, failing, completed, total }')
+    local nr nt
+    nr=$(printf '%s\n' "$nodes" | awk 'NF && $2 ~ /^Ready/ {n++} END {print n + 0}')
+    nt=$(printf '%s\n' "$nodes" | awk 'NF {n++} END {print n + 0}')
+    printf '%s ok %s %s %s\n' "$(date +%s)" "$line" "$nr" "$nt" > "$cache.tmp"
+  else
+    printf '%s err\n' "$(date +%s)" > "$cache.tmp"
+  fi
+  mv "$cache.tmp" "$cache"
+}
+
+# Print the cache line, kicking off a refresh in the background when it
+# is stale or missing. Never blocks on the cluster.
+k8s_cached() {
+  [ -n "$(k8s)" ] || return 0
+  command -v kubectl >/dev/null || return 0
+  local cache; cache=$(k8s_cache_file)
+  local now ts=0; now=$(date +%s)
+  [ -r "$cache" ] && read -r ts _ < "$cache"
+  if [ "$K8S_TTL" -gt 0 ] && [ $(( now - ts )) -ge "$K8S_TTL" ]; then
+    # Detached: no stdout/stderr tied to this tmux job, so tmux gets its
+    # answer now and the refresh lands in the cache for the next tick.
+    ( k8s_refresh "$cache" ) </dev/null >/dev/null 2>&1 &
+  fi
+  [ -r "$cache" ] && cat "$cache"
+}
+
+# "38/41" -- running (and fully ready) out of all pods that are not
+# finished jobs. "…" until the first answer, "unreachable" on error.
+k8s_pods() {
+  local line; line=$(k8s_cached)
+  [ -n "$(k8s)" ] || return 0
+  case "$line" in
+    "")       printf '…' ;;
+    *" err"*) printf 'unreachable' ;;
+    *) set -- $line; printf '%s/%s' "$3" $(( $8 - $7 )) ;;
+  esac
+}
+k8s_pending() { local l; l=$(k8s_cached); case "$l" in *" ok "*) set -- $l; [ $(( $4 + $5 )) -gt 0 ] && printf '%s' $(( $4 + $5 )) ;; esac; }
+k8s_failing() { local l; l=$(k8s_cached); case "$l" in *" ok "*) set -- $l; [ "$6" -gt 0 ] && printf '%s' "$6" ;; esac; }
+k8s_nodes()   { local l; l=$(k8s_cached); case "$l" in *" ok "*) set -- $l; [ "${10:-0}" -gt 0 ] && printf '%s/%s' "$9" "${10}" ;; esac; }
+# How old the numbers are: "12s" / "3m".
+k8s_age() {
+  local l ts now; l=$(k8s_cached); [ -n "$l" ] || return 0
+  ts=${l%% *}; now=$(date +%s)
+  local a=$(( now - ts ))
+  if [ $a -ge 60 ]; then printf '%dm' $(( a / 60 )); else printf '%ds' "$a"; fi
+}
+
 # --- dispatch --------------------------------------------
 case "$what" in
   cpu)     val=$(cpu) ;;
@@ -287,6 +389,11 @@ case "$what" in
   aws)     val=$(aws_ctx) ;;
   gcloud)  val=$(gcloud_ctx) ;;
   docker)  val=$(docker_ctx) ;;
+  pods)    val=$(k8s_pods) ;;
+  pending) val=$(k8s_pending) ;;
+  failing) val=$(k8s_failing) ;;
+  nodes)   val=$(k8s_nodes) ;;
+  kage)    val=$(k8s_age) ;;
   *) sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//' >&2
      exit 2 ;;
 esac
