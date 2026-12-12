@@ -133,6 +133,121 @@ return {
     end,
   },
 
+  -- Neon / hacker set -------------------------------------------------------
+  -- Which theme maps to which plugin lives in config/theme.lua; several
+  -- terminal themes share one plugin, so these load on theme.uses().
+
+  -- cyberdream: neon on black, for cyberpunk-icy, cyberdyne, blue-matrix.
+  {
+    "scottmckendry/cyberdream.nvim",
+    lazy = not theme.uses("cyberdream"),
+    priority = 1000,
+    opts = {
+      transparent = true,
+      italic_comments = true,
+      borderless_pickers = false,
+    },
+    config = function(_, opts)
+      require("cyberdream").setup(opts)
+      if theme.uses("cyberdream") then
+        vim.cmd.colorscheme(theme.current.colorscheme)
+      end
+    end,
+  },
+
+  -- fluoromachine: synthwave ("fluoromachine") and outrun ("retrowave").
+  {
+    "maxmx03/fluoromachine.nvim",
+    lazy = not theme.uses("fluoromachine"),
+    priority = 1000,
+    opts = function()
+      return {
+        theme = theme.current.variant or "fluoromachine",
+        transparent = true,
+        -- glow paints a background behind keywords: opaque cells over
+        -- the blur, the same reason the prompt has no backgrounds.
+        glow = false,
+      }
+    end,
+    config = function(_, opts)
+      require("fluoromachine").setup(opts)
+      if theme.uses("fluoromachine") then
+        vim.cmd.colorscheme(theme.current.colorscheme)
+      end
+    end,
+  },
+
+  -- Oxocarbon: has no transparency option, so clear it after loading.
+  {
+    "nyoom-engineering/oxocarbon.nvim",
+    lazy = not theme.uses("oxocarbon"),
+    priority = 1000,
+    config = function()
+      if theme.uses("oxocarbon") then
+        vim.o.background = "dark"
+        vim.cmd.colorscheme(theme.current.colorscheme)
+        theme.clear_background()
+      end
+    end,
+  },
+
+  -- Poimandres
+  {
+    "olivercederborg/poimandres.nvim",
+    lazy = not theme.uses("poimandres"),
+    priority = 1000,
+    opts = {
+      disable_background = true,
+      disable_float_background = true,
+    },
+    config = function(_, opts)
+      require("poimandres").setup(opts)
+      if theme.uses("poimandres") then
+        vim.cmd.colorscheme(theme.current.colorscheme)
+      end
+    end,
+  },
+
+  -- mini.base16: for matrix and amber-crt, which no plugin implements.
+  -- Builds the scheme from the theme's own palettes/<name>.sh, so the
+  -- editor uses exactly the colours Ghostty does.
+  {
+    "nvim-mini/mini.base16",
+    lazy = not theme.uses("base16"),
+    priority = 1000,
+    config = function()
+      if not theme.uses("base16") then
+        return
+      end
+      local p = theme.palette()
+      require("mini.base16").setup({
+        palette = {
+          base00 = p.BG, base01 = p.SURFACE, base02 = p.SELECTION, base03 = p.GREY,
+          base04 = p.WHITE, base05 = p.FG, base06 = p.BR_WHITE, base07 = p.BR_WHITE,
+          -- base08 colours variables as well as deletions; a palette can
+          -- override it (matrix keeps its code green this way).
+          base08 = p.BASE16_08 or p.RED, base09 = p.ORANGE, base0A = p.YELLOW,
+          base0B = p.GREEN, base0C = p.CYAN, base0D = p.BLUE, base0E = p.MAGENTA,
+          base0F = p.BR_RED,
+        },
+        use_cterm = false,
+      })
+      vim.g.colors_name = theme.name
+      theme.clear_background()
+      -- mini.base16 draws deletions in base08, which matrix overrides to
+      -- green. Pin diff colours to the palette's own red and green so a
+      -- removed line never looks like an added one.
+      for group, fg in pairs({
+        DiffDelete = p.RED, diffRemoved = p.RED, Removed = p.RED, GitSignsDelete = p.RED,
+        DiffAdd = p.GREEN, diffAdded = p.GREEN, Added = p.GREEN, GitSignsAdd = p.GREEN,
+      }) do
+        local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
+        hl.fg = fg
+        vim.api.nvim_set_hl(0, group, hl)
+      end
+    end,
+  },
+
   -- Icons -----------------------------------------------------------------
   { "nvim-tree/nvim-web-devicons", lazy = true, opts = {} },
 
