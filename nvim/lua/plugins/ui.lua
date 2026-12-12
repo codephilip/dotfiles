@@ -7,9 +7,9 @@ local theme = require("config.theme")
 
 return {
   -- Colorschemes -----------------------------------------------------------
-  -- All three are installed; `lazy` is driven by which one
+  -- All are installed; `lazy` is driven by which one
   -- ~/.config/theme/current names, so exactly one loads at startup with
-  -- priority 1000 and the other two sit on disk unloaded.
+  -- priority 1000 and the rest sit on disk unloaded.
   --
   -- Switch with `theme <name>` in the shell, then restart nvim.
   --
@@ -107,6 +107,27 @@ return {
     config = function(_, opts)
       require("catppuccin").setup(opts)
       if theme.is_active("catppuccin-mocha") then
+        vim.cmd.colorscheme(theme.current.colorscheme)
+      end
+    end,
+  },
+
+  -- Gruvbox Dark (hard) ----------------------------------------------------
+  {
+    "ellisonleao/gruvbox.nvim",
+    lazy = not theme.is_active("gruvbox"),
+    priority = 1000,
+    opts = {
+      contrast = "hard",
+      -- Covers the main window, sidebars and floats in one switch.
+      transparent_mode = true,
+      italic = { strings = false, comments = true, operators = false, folds = true },
+      bold = true,
+    },
+    config = function(_, opts)
+      require("gruvbox").setup(opts)
+      if theme.is_active("gruvbox") then
+        vim.o.background = "dark"
         vim.cmd.colorscheme(theme.current.colorscheme)
       end
     end,

@@ -12,7 +12,7 @@
 -- strictly worse, so here the shared file only decides *which*
 -- plugin is in charge.
 --
--- All three plugins are installed; only the active one is loaded
+-- Every plugin is installed; only the active one is loaded
 -- eagerly. Switching themes therefore needs a restart, not a
 -- :Lazy sync.
 -- =========================================================
@@ -40,6 +40,12 @@ M.themes = {
   ["catppuccin-mocha"] = {
     colorscheme = "catppuccin-mocha",
     lualine = "catppuccin",
+  },
+  ["gruvbox"] = {
+    -- Hard contrast is set in the plugin's opts (plugins/ui.lua), not by
+    -- a colorscheme name: gruvbox.nvim ships just the one.
+    colorscheme = "gruvbox",
+    lualine = "gruvbox",
   },
 }
 
