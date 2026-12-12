@@ -6,6 +6,7 @@ One palette drives the terminal, shell prompt, fzf, Neovim, `bat` and
 ```console
 $ theme list
   catppuccin-mocha   warm, soft, low-contrast
+  gruvbox            warm retro amber and olive on charcoal
   solarized-osaka    deep teal-black, Solarized accents (devaslife)
 ● tokyonight         cool blue-violet on near-black
 
@@ -60,6 +61,7 @@ theme/
     tokyonight.sh      ← source of truth
     solarized-osaka.sh
     catppuccin-mocha.sh
+    gruvbox.sh
 ```
 
 **Generated** by `scripts/theme` — gitignored, never hand-edit:
@@ -96,8 +98,8 @@ detail than that — treesitter captures, LSP semantic tokens, diagnostic
 underlines. Re-deriving those from sixteen colours would be strictly worse,
 so for Neovim the shared file only decides *which plugin* is in charge.
 
-All three plugins are installed; `lazy` is set from the active name, so
-exactly one loads at startup and the other two sit on disk unloaded. That
+All the plugins are installed; `lazy` is set from the active name, so
+exactly one loads at startup and the rest sit on disk unloaded. That
 is why switching needs a restart rather than a `:Lazy sync`.
 
 ### The prompt

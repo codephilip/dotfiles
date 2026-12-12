@@ -20,7 +20,7 @@ every tool.
 | Terminal | Ghostty (Alacritty fallback) | JetBrainsMono Nerd Font, blur/glass |
 | Git | git + delta + lazygit + gh / gh-dash | PR review inside Neovim (diffview, octo) |
 | Containers | docker / kubectl aliases, lazydocker, k9s | configs pulled back into `~/.config` |
-| Theme | `tokyonight` · `solarized-osaka` · `catppuccin-mocha` | `theme <name>` switches every tool at once |
+| Theme | `tokyonight` · `solarized-osaka` · `catppuccin-mocha` · `gruvbox` | `theme <name>` switches every tool at once |
 
 ## Tools
 
