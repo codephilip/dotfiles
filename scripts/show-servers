@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# show-servers — list every Host in ~/.ssh/config with its IP, user and key.
+#
+#   show-servers           table of all hosts
+#   show-servers --check   also probe port 22 on each (2s timeout)
+#   show-servers prod      only hosts whose name/IP matches "prod"
+set -euo pipefail
+
+CONFIG="${SSH_CONFIG:-$HOME/.ssh/config}"
+CHECK=0
+FILTER=""
+for arg in "$@"; do
+  case "$arg" in
+    -c|--check) CHECK=1 ;;
+    -h|--help)  sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *)          FILTER="$arg" ;;
+  esac
+done
+
+bold=$'\e[1m'; dim=$'\e[2m'; green=$'\e[32m'; red=$'\e[31m'; reset=$'\e[0m'
+[[ -t 1 ]] || { bold=; dim=; green=; red=; reset=; }
+
+# Collect Host lines (skip wildcards). First name = primary, rest = aliases.
+rows=()
+while read -r _ names; do
+  [[ "$names" == *[\*\?]* ]] && continue
+  primary="${names%% *}"
+  aliases=""; [[ "$names" == *" "* ]] && aliases="${names#* }"
+
+  # ssh -G resolves the effective config, exactly as `ssh <host>` would.
+  eff="$(ssh -G "$primary" 2>/dev/null)"
+  hostname="$(awk '$1=="hostname"{print $2; exit}' <<<"$eff")"
+  user="$(awk '$1=="user"{print $2; exit}' <<<"$eff")"
+  port="$(awk '$1=="port"{print $2; exit}' <<<"$eff")"
+  key="$(awk '$1=="identityfile"{print $2; exit}' <<<"$eff")"
+  key="${key/#$HOME/~}"
+
+  if [[ -n "$FILTER" ]] && ! grep -qi -- "$FILTER" <<<"$names $hostname"; then
+    continue
+  fi
+  rows+=("$primary|$aliases|$hostname|$user|$port|$key")
+done < <(grep -iE '^[[:space:]]*Host[[:space:]]' "$CONFIG")
+
+[[ ${#rows[@]} -eq 0 ]] && { echo "No hosts found${FILTER:+ matching '$FILTER'}."; exit 1; }
+
+fmt="%-20s %-18s %-16s %-6s %-30s %s\n"
+printf "${bold}${fmt}${reset}" HOST ADDRESS USER PORT KEY "$([[ $CHECK == 1 ]] && echo STATUS || echo ALIASES)"
+for r in "${rows[@]}"; do
+  IFS='|' read -r host aliases addr user port key <<<"$r"
+  last="${dim}${aliases}${reset}"
+  if [[ $CHECK == 1 ]]; then
+    if nc -z -G 2 "$addr" "$port" >/dev/null 2>&1; then last="${green}up${reset}"
+    else last="${red}unreachable${reset}"; fi
+    [[ -n "$aliases" ]] && last+=" ${dim}(${aliases})${reset}"
+  fi
+  printf "$fmt" "$host" "$addr" "$user" "$port" "$key" "$last"
+done
