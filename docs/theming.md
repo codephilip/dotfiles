@@ -12,8 +12,8 @@ One command recolours everything — Ghostty, Neovim, the prompt, fzf, `bat`,
 1. **`theme pick`** — a searchable list of every theme. The right-hand pane
    previews each one in its real colours as you move: swatches, a prompt, a
    diff. Press ++enter++ to switch, ++esc++ to cancel.
-2. In Ghostty press **++cmd+shift+comma++** to reload its
-   colours. Ghostty has no command-line reload, so this step is manual.
+2. **Ghostty reloads by itself.** (If it ever doesn't — an older Ghostty,
+   or `THEME_NO_RELOAD=1` set — press ++cmd+shift+comma++.)
 3. **Restart Neovim** if it is open.
 
 The shell you ran it in restarts itself. Other open shells pick up the new
@@ -33,6 +33,9 @@ Know the name already? `theme matrix` switches straight to it.
 | `theme show [name]` | colour swatches for a theme, without switching |
 | `theme try` | browse all ~800 of Ghostty's built-in themes |
 | `theme try "Name"` | preview one built-in in Ghostty and the prompt only |
+| `theme add "Name"` | make a Ghostty built-in a full theme, Neovim included |
+| `theme remove <name>` | delete a theme that `theme add` created |
+| ++space++ ++u++ ++shift+c++ in Neovim | pick any installed Neovim colorscheme, this session only |
 | `theme regen` | end a `try` preview, or repair the generated configs |
 | `theme commands` | the cheat sheet, in the terminal (`theme-commands` works too) |
 
@@ -61,20 +64,45 @@ Know the name already? `theme matrix` switches straight to it.
 | `gruvbox` | warm retro amber and olive on charcoal |
 | `solarized-osaka` | deep teal-black with Solarized accents |
 
-## Trying Ghostty's built-in themes
+## More themes: Ghostty's ~800, and Neovim-only
 
-Ghostty ships about 800 themes. To look through them without adding any:
+The list above is the set that is tuned by hand. Beyond it, pick how much
+should change:
+
+| You want | Run | What changes |
+| --- | --- | --- |
+| to browse everything Ghostty ships | `theme try` | nothing — opens Ghostty's own browser |
+| to see one for a while | `theme try "Outrun Electric"` | **Ghostty + prompt only**; `theme regen` goes back |
+| to keep one, everywhere | `theme add "Dracula"`, then `theme dracula` | **everything**, Neovim included |
+| to get rid of one you added | `theme remove dracula` | |
+| a different scheme in the editor only | ++space++ ++u++ ++shift+c++ in Neovim | **this Neovim session only** |
+
+A typical session:
 
 ```console
-$ theme try                      # Ghostty's own browser of every built-in
-$ theme try "Outrun Electric"    # apply one, then ⌘⇧, in Ghostty
-$ theme regen                    # back to your theme
+$ theme try                      # find one you like in Ghostty's browser
+$ theme try "Kanagawa Wave"      # see it on your own prompt
+$ theme add "Kanagawa Wave"      # keep it -> becomes `kanagawa-wave`
+$ theme kanagawa-wave            # switch, Neovim included
 ```
 
-A preview changes **only Ghostty and the prompt**. Neovim, bat and k9s stay
-on your current theme, and `theme` shows "(Ghostty previewing: …)" until you
-end it. To keep a built-in properly, so Neovim follows it too, add it as a
-theme: see [Adding a theme](#adding-a-theme).
+**`theme add`** converts the Ghostty theme into `theme/palettes/<name>.sh`.
+Neovim builds its colorscheme from that same file (mini.base16), so the
+editor uses exactly Ghostty's colours. It also repairs what bundled themes
+most often get wrong — a grey too close to the text or background, a
+selection too bright to read through — and notes the repair at the top of
+the file. It warns when a theme's red and green are the same colour, since
+diffs then lose their meaning. The name is the Ghostty name in lowercase
+with dashes; give a second argument to choose your own:
+`theme add "Builtin Dark" dark`.
+
+**`theme try`** changes only Ghostty and the prompt; Neovim, bat and k9s
+stay on your current theme, and `theme` shows "(Ghostty previewing: …)"
+until you end it with `theme regen` or switch.
+
+**The Neovim picker** lists every colorscheme installed (about 50: the
+theme plugins' variants plus Neovim's own). It changes only the Neovim you
+are in, until you restart it.
 
 ??? info "How the preview prompt follows Ghostty"
     The prompt switches to an `ansi` palette that names terminal colour
@@ -251,6 +279,11 @@ on `bg=default`, and that is worth keeping:
 Adding per-theme colours to `tmux.conf` would break both.
 
 ## Adding a theme
+
+**From one of Ghostty's themes:** `theme add "<Ghostty name>"` does all of
+the below for you — see [More themes](#more-themes-ghosttys-800-and-neovim-only).
+
+**By hand:**
 
 1. Copy a palette: `cp theme/palettes/tokyonight.sh theme/palettes/mine.sh`
    — or start from a Ghostty built-in you liked under `theme try`: its

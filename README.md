@@ -100,12 +100,35 @@ make help            # every make target
 make verify          # health report for this machine; changes nothing
 make install         # re-run after a git pull (idempotent)
 
-theme list           # themes, active one marked
-theme next           # cycle; theme <name> to pick one
-
 git-commands         # terminal cheatsheets rendered with bat. Also:
-                     #   tmux- zsh- nvim- vim- docker- k8s-commands
+                     #   tmux- zsh- nvim- vim- docker- k8s- theme-commands
 ```
+
+### Themes
+
+One command recolours Ghostty, Neovim, the prompt, fzf, bat, delta and k9s.
+Ghostty reloads by itself; restart Neovim to pick up a switch.
+
+```bash
+theme pick                  # choose from a list with a live preview  ← start here
+theme <name>                # switch directly, e.g. theme matrix
+theme next                  # cycle to the next theme
+theme list                  # every theme, active one marked
+theme commands              # the full cheat sheet
+```
+
+**More themes.** There are three ways to go beyond the built-in list,
+depending on how much you want to change:
+
+| Want | Command | Changes |
+| --- | --- | --- |
+| look through Ghostty's ~800 themes | `theme try` | nothing — opens Ghostty's browser |
+| try one of them for now | `theme try "Outrun Electric"` | Ghostty + prompt only; `theme regen` undoes it |
+| keep one, everywhere | `theme add "Dracula"` then `theme dracula` | everything, Neovim included (built from the same colours) |
+| drop one you added | `theme remove dracula` | |
+| a different Neovim scheme, editor only | `Space u C` inside Neovim | this Neovim session only |
+
+See [docs/theming.md](docs/theming.md) for the full list and how it works.
 
 Inside Neovim: press `Space` and wait, and which-key lists everything.
 `:Doctor` checks the setup's health.

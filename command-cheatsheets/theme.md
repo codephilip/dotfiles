@@ -22,21 +22,25 @@ theme show <n>   swatches of any theme, without switching
 ## After switching
 
 ```
-Ghostty          ⌘⇧,          reload config (no CLI reload exists)
+Ghostty          reloads by itself (⌘⇧, if it ever doesn't)
 Neovim           restart it
 other shells     exec zsh     (the shell you switched in restarts itself)
 ```
 
-## Trying Ghostty's ~800 built-in themes
+## More themes — Ghostty's ~800, and Neovim-only
 
 ```
-theme try                 open Ghostty's own browser of every built-in
-theme try "Outrun Electric"   preview one — Ghostty + prompt only
-theme regen               end the preview, back to your theme
-```
+theme try                       browse every Ghostty built-in (Ghostty's own browser)
+theme try "Outrun Electric"     preview one: Ghostty + prompt only
+theme regen                     end the preview, back to your theme
 
-A preview does not touch Neovim, bat or k9s. To keep one properly, add it
-as `theme/palettes/<name>.sh` — see docs/theming.md, "Adding a theme".
+theme add "Dracula"             keep one as a full theme, Neovim included
+theme dracula                   ...then switch to it like any other
+theme add "Builtin Dark" dark   choose the short name yourself
+theme remove dracula            delete one you added
+
+Space u C   (in Neovim)         any installed colorscheme, this session only
+```
 
 ## The themes
 
