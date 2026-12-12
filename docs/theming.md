@@ -5,9 +5,18 @@ One palette drives the terminal, shell prompt, fzf, Neovim, `bat` and
 
 ```console
 $ theme list
+  amber-crt          monochrome amber phosphor, retro terminal
+  blue-matrix        electric blue and neon green on graphite
   catppuccin-mocha   warm, soft, low-contrast
+  cyberdyne          terminal green on deep cobalt
+  cyberpunk-icy      neon magenta, cyan and mint on void black
   gruvbox            warm retro amber and olive on charcoal
+  matrix             phosphor green on black, real red and amber for status
+  outrun-electric    hot pink and electric blue on midnight indigo
+  oxocarbon          IBM Carbon greys with cyan, blue and pink
+  poimandres         mint, ice blue and pink on cool slate
   solarized-osaka    deep teal-black, Solarized accents (devaslife)
+  synthwave          neon pink, mint and gold on purple dusk
 ● tokyonight         cool blue-violet on near-black
 
 $ theme solarized-osaka
@@ -19,10 +28,40 @@ ghostty: ⌘⇧, to reload   nvim: restart   zsh: exec zsh
 | --- | --- |
 | `theme` | print the active theme name |
 | `theme list` | all themes, active one marked |
-| `theme show` | the active palette as colour swatches |
+| `theme pick` | fuzzy-pick with fzf; the preview shows each palette's swatches and a mock prompt and diff in its real colours |
+| `theme show [name]` | a palette as colour swatches (the active one by default) |
 | `theme <name>` | switch |
 | `theme next` | cycle to the next one |
-| `theme regen` | re-emit the generated files without switching |
+| `theme regen` | re-emit the generated files without switching; also ends a `try` |
+| `theme try [Name]` | preview one of Ghostty's ~800 built-in themes; no name opens Ghostty's own browser |
+
+!!! note "`theme try` is a preview, not a switch"
+    It changes only Ghostty and the prompt. The prompt moves to the `ansi`
+    palette, which names terminal colour slots instead of hex, so it follows
+    whatever Ghostty shows. Neovim, bat and k9s stay on the current theme.
+    `theme` prints the theme name with "(Ghostty previewing: …)" while a
+    preview is up; `theme regen` ends it. A theme worth keeping should
+    become a `palettes/<name>.sh` so everything follows it.
+
+### The neon / hacker set
+
+| Theme | Neovim | Note |
+| --- | --- | --- |
+| `cyberpunk-icy`, `cyberdyne`, `blue-matrix` | cyberdream.nvim | one neon scheme shared by three terminal themes |
+| `synthwave`, `outrun-electric` | fluoromachine.nvim | its `fluoromachine` and `retrowave` variants; `glow` off, it paints backgrounds |
+| `oxocarbon` | oxocarbon.nvim | no transparency option; `theme.clear_background()` does it |
+| `poimandres` | poimandres.nvim | |
+| `matrix`, `amber-crt` | mini.base16 | built from the palette file itself, so the editor matches Ghostty exactly |
+
+These use `bat`'s `ansi` theme, which draws with the terminal's own colours.
+
+Several of Ghostty's bundled versions were broken and are fixed in the
+palette files, each of which says why: Oxocarbon's ANSI slots are scrambled
+(its red is cyan), Synthwave Everything sets black and bright black to
+white, Poimandres' bright black equals its foreground, and the stock Matrix
+foreground is too dim to read. `matrix` is hand-tuned so red, yellow and teal
+still carry meaning. `amber-crt` is monochrome on purpose: diffs and git status
+lose their colour there.
 
 ## The look
 
@@ -62,6 +101,7 @@ theme/
     solarized-osaka.sh
     catppuccin-mocha.sh
     gruvbox.sh
+    …                  ← one file per theme
 ```
 
 **Generated** by `scripts/theme` — gitignored, never hand-edit:
@@ -97,6 +137,10 @@ The palette has sixteen ANSI slots. Each colorscheme plugin ships far more
 detail than that — treesitter captures, LSP semantic tokens, diagnostic
 underlines. Re-deriving those from sixteen colours would be strictly worse,
 so for Neovim the shared file only decides *which plugin* is in charge.
+
+The exception is `matrix` and `amber-crt`, which no plugin implements:
+mini.base16 builds their scheme from the palette file's hex values, and
+diff colours are pinned to the palette's red and green afterwards.
 
 All the plugins are installed; `lazy` is set from the active name, so
 exactly one loads at startup and the rest sit on disk unloaded. That
@@ -170,12 +214,19 @@ Adding per-theme colours to `tmux.conf` would break both.
 ## Adding a theme
 
 1. Copy a palette: `cp theme/palettes/tokyonight.sh theme/palettes/mine.sh`
+   — or start from a Ghostty built-in you liked under `theme try`: its
+   file is in `/Applications/Ghostty.app/Contents/Resources/ghostty/themes/`.
 2. Fill in the `THEME_*` values. `THEME_BAT` must name a theme `bat
-   --list-themes` actually knows; `THEME_NVIM`/`THEME_LUALINE` are
-   informational here.
-3. Add the matching entry to `nvim/lua/config/theme.lua`'s `M.themes`,
-   and a plugin spec in `nvim/lua/plugins/ui.lua`.
-4. `theme mine`
+   --list-themes` actually knows (`ansi` always works);
+   `THEME_NVIM`/`THEME_LUALINE` are informational here. Check the bright
+   black and selection colours: they are where bundled themes go wrong.
+3. Add the matching entry to `nvim/lua/config/theme.lua`'s `M.themes`.
+   Point it at an existing plugin (`plugin = "cyberdream"`, `"base16"`…)
+   or add a spec in `nvim/lua/plugins/ui.lua`.
+4. `python3 scripts/gen-starship.py` — the prompt palette is derived from
+   the bright ANSI slots; set `THEME_PROMPT_<COLOUR>` in the palette file
+   where those are pastels.
+5. `theme mine`
 
 Step 3 matters: an unknown name in `theme/current` falls back to
 `tokyonight` in Neovim rather than throwing at startup, so a half-added
