@@ -72,8 +72,10 @@ A plain `theme <name>` switches everything and clears every override.
 | `k9s` | the Kubernetes TUI |
 
 **tmux is not on the list on purpose:** its status line uses the terminal's
-own colours, so it always matches Ghostty. To change tmux, change `ghostty`
-(see [Why tmux is not wired in](#why-tmux-is-not-wired-in)). `theme matrix tmux`
+own colours, so it always matches Ghostty. To change tmux's colours, change
+`ghostty` (see [Why tmux is not wired in](#why-tmux-is-not-wired-in)). To
+change its **layout** — what the status line shows, CPU, RAM, git and so on
+— use `tmux theme pick`: see [tmux status line styles](tmux.md#status-line-styles). `theme matrix tmux`
 says so rather than doing nothing.
 
 Each override is a file, `theme/current.<tool>`, next to `theme/current`.

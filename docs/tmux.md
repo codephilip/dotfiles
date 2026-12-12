@@ -21,6 +21,7 @@ on the right, so you can see that it registered.
     | ++ctrl+a++ | The prefix. **Replaces** stock ++ctrl+b++, which is unbound |
     | ++ctrl+a++ ++ctrl+a++ | Sends a literal ++ctrl+a++, so "start of line" still works in the shell |
     | ++ctrl+a++ ++shift+r++ | Reload `tmux.conf`. `R` is unbound in stock tmux, so nothing is displaced |
+    | ++ctrl+a++ ++shift+s++ | Status line **style picker** in a popup, previewing live. `S` is unbound in stock tmux. See [Status line styles](#status-line-styles) |
     | Numbering from **1** | Windows and panes. The number row starts at 1 |
     | Renumbering | Closing window 2 of 3 leaves 1 and 2, no gap |
     | Window names | Named after the pane's directory (`nvim-config`, not `zsh`) until you rename one |
@@ -86,7 +87,7 @@ everywhere. Two side effects:
     ```
 
     The differences should be the prefix lines (`C-a` added, `C-b` gone) and
-    the `bind-key -T prefix R …` line.
+    the `bind-key -T prefix R …` and `bind-key -T prefix S …` lines.
 
 ## Stock keys in detail
 
@@ -197,12 +198,83 @@ binding; ++ctrl+a++ `/` then a key describes just that key.
     | `tmux kill-session -t work` | Kill one session |
     | `tmux kill-server` | Kill everything |
 
+## Status line styles
+
+The status line has switchable styles, from the plain grey original to
+live CPU, RAM, disk, battery, git and Kubernetes readouts. Switch them the
+same way as colour themes:
+
+```console
+$ tmux theme pick          # moving through the list previews each style LIVE
+$ tmux theme dev           # switch directly; applies to every session at once
+$ tmux theme               # which style is active
+$ tmux theme commands      # the cheat sheet
+```
+
+Inside tmux, ++ctrl+a++ ++shift+s++ opens the same picker in a popup.
+
+| Command | What it does |
+| --- | --- |
+| **`tmux theme pick`** | **choose with a live preview on the status line; ++enter++ keeps, ++esc++ reverts** |
+| `tmux theme <name>` | switch to a style |
+| `tmux theme next` | cycle to the next style |
+| `tmux theme list` | every style with a description |
+| `tmux theme show <name>` | what a style shows, without switching |
+| `tmux theme preview <name>` | put a style on the status line without saving |
+| `tmux theme regen` | back to the saved style |
+| `tmux theme commands` | the cheat sheet |
+
+| Style | Shows |
+| --- | --- |
+| `minimal` | the original: two greys, windows left, host and clock right |
+| `stats` | the original plus live CPU, RAM and load |
+| `meters` | bar meters (▮▮▮▯▯) for CPU, RAM, disk and battery |
+| `brackets` | `[chips]` matching the starship prompt: session, CPU, RAM used/total |
+| `dev` | git branch of the active pane, kube context (**red** when its name contains `prod`), CPU, RAM |
+| `cockpit` | two lines: windows on top, CPU, RAM, load, disk, battery, uptime, host and date below |
+| `hacker` | a terminal-green bar at the **top**: `>_ session :: CPU ▮▮▯▯▯ :: MEM` |
+| `zen` | only the window list, centred |
+
+Readings turn yellow, then red, as they climb. Battery disappears on a
+machine without one, and the git and kube chips disappear outside a repo or
+without a context.
+
+**Colours vs layout.** `theme` changes the colours and `tmux theme` changes
+the layout; any style works with any theme. Every style uses the terminal's
+ANSI colours on a `default` background, so it takes its colours from Ghostty
+and keeps the blur visible. That is why `theme <name> tmux` is refused: tmux
+has no colours of its own to set.
+
+??? info "How it works"
+    - `tmux/styles/<name>.conf` are plain tmux config files. Each sources
+      `styles/_base.conf` first — the `minimal` look — so applying one is a
+      full reset: switching from the two-line `cockpit` to anything else
+      leaves no second line behind.
+    - `tmux/style` holds the active name (tracked, like `theme/current`).
+      `tmux.conf` reads it at startup with `run-shell`; switching writes it
+      and sources the style into the running server.
+    - The readings come from `tmux/bin/stat` (`stat cpu`, `stat mem --bar`,
+      `stat git <path>`…). Each is a few milliseconds of `ps`, `sysctl`,
+      `vm_stat` or `/proc` — never `top -l` or `kubectl`, which are far too
+      slow to run every few seconds. Linux is supported by the same script.
+    - Icons are written as `\uXXXX` escapes, never literal glyphs, for the
+      same reason as `starship.toml`: Nerd Font icons are Private Use Area
+      characters that editors and diffs silently drop.
+    - Write `%%s`, not `%s`, in a `stat` template inside a style: tmux runs
+      the status line through `strftime`, where `%s` means "seconds since
+      1970".
+
+    **Adding a style:** copy one in `tmux/styles/`, keep the
+    `source-file …/_base.conf` line first and the `# desc:` / `# shows:`
+    header, then `tmux theme <name>`.
+
 ## Recovery
 
 | Situation | Fix |
 |---|---|
 | tmux inside tmux (local + remote) | The remote is stock, so ++ctrl+b++ reaches it directly. If both have this config, ++ctrl+a++ ++ctrl+a++ sends the prefix to the inner one |
 | Config change not showing | ++ctrl+a++ ++shift+r++, or `tmux kill-server` for structural changes |
+| Status line looks wrong after a style preview | `tmux theme regen` |
 | Config suspected broken | `tmux -L test -f /dev/null`: a clean server with no config |
 | Pane garbled | ++ctrl+a++ `r` redraws the client |
 | Colours look banded inside tmux | `echo $TERM` should say `tmux-256color`, and the outer terminal needs a `Tc` entry in `terminal-overrides` |

@@ -36,6 +36,7 @@ Tools you can name:
 
 ```
 ghostty     the terminal — tmux follows it, it has no colours of its own
+            (tmux LAYOUT — CPU, RAM, git…: tmux theme pick / tmux theme commands)
 alacritty   the fallback terminal
 prompt      the starship prompt
 shell       fzf, bat, the grey autosuggestions

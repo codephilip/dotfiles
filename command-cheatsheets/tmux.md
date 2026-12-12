@@ -228,6 +228,17 @@ C-a ?        list all keys
 
 ---
 
+## 🎨 Status Line Styles
+
+```
+tmux theme pick     pick a style; the status line previews it live
+C-a S               the same picker, in a popup
+tmux theme dev      switch directly (minimal stats meters brackets dev cockpit hacker zen)
+tmux theme commands the full sheet
+```
+
+---
+
 ## 🔗 Config Note
 
 tmux 3.1+ reads `~/.config/tmux/tmux.conf` natively — no symlink needed.
@@ -245,5 +256,5 @@ tmux -L defaults -f /dev/null new-session -d
 diff <(tmux -L defaults list-keys | sort) <(tmux list-keys | sort)
 ```
 
-Expect only the prefix lines (`C-a` added, `C-b` gone) and
-`bind-key -T prefix R source-file …`.
+Expect only the prefix lines (`C-a` added, `C-b` gone),
+`bind-key -T prefix R source-file …` and `bind-key -T prefix S …`.
