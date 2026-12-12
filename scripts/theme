@@ -10,6 +10,7 @@
 #   theme next            cycle to the next theme
 #   theme regen           re-emit generated files without switching
 #   theme show [name]     print a palette as colour swatches
+#   theme find [word]     search Ghostty's ~800 built-ins, with swatches
 #   theme try [ghostty]   preview any Ghostty built-in theme; with no
 #                         argument, open Ghostty's own theme browser
 #   theme add "<ghostty>" make a Ghostty built-in a full theme (nvim too)
@@ -599,6 +600,68 @@ cmd_add() {
   note "switch to it: theme $slug"
 }
 
+# Search Ghostty's built-in themes by name. Each hit gets a row of
+# true-colour swatches read from its file -- background, text, then
+# red green yellow blue magenta cyan -- so you can shortlist without
+# leaving the shell, and the name printed is ready to paste into
+# `theme try` or `theme add`.
+cmd_find() {
+  command -v ghostty >/dev/null || die "theme find needs the ghostty CLI"
+  local word="$*" name file
+  local -a files=()
+  # Resolve every matching name to its file, then render them all in a
+  # single awk pass: a subshell per colour made the full list (~800
+  # themes) take over a minute.
+  while IFS= read -r name; do
+    file=$(ghostty_theme_file "$name") && files+=("$file")
+  done < <(
+    ghostty +list-themes --plain | sed -E 's/ \((resources|user)\)$//' \
+      | { if [ -n "$word" ]; then grep -i -F -- "$word"; else cat; fi; } )
+  [ ${#files[@]} -gt 0 ] || die "no Ghostty theme matches '$word' (browse them all: theme try)"
+
+  # Ghostty names of themes already imported with `theme add`.
+  local added
+  added=$(sed -n 's/^THEME_IMPORTED="\(.*\)"$/\1/p' "$PALETTE_DIR"/*.sh 2>/dev/null)
+
+  printf '\n'
+  awk -v added="$added" '
+    function hex(h,   i, n, c) {          # "#rrggbb" -> "r;g;b"
+      sub(/^#/, "", h); h = tolower(h)
+      out = ""
+      for (i = 0; i < 3; i++) {
+        n = index("0123456789abcdef", substr(h, i*2+1, 1)) - 1
+        c = index("0123456789abcdef", substr(h, i*2+2, 1)) - 1
+        out = out (i ? ";" : "") (n * 16 + c)
+      }
+      return out
+    }
+    function flush(   name, i, col, line) {
+      if (cur == "" || bg == "" || fg == "") return
+      name = cur; sub(/.*\//, "", name)
+      line = sprintf("  \033[48;2;%sm\033[38;2;%sm Aa \033[0m", hex(bg), hex(fg))
+      for (i = 1; i <= 6; i++) {
+        col = (i in P) ? P[i] : bg
+        line = line sprintf("\033[48;2;%sm  \033[0m", hex(col))
+      }
+      line = line sprintf("  \"%s\"", name)
+      if (name in done) line = line "  \033[32m(added)\033[0m"
+      print line
+      count++
+    }
+    BEGIN { n = split(added, a, "\n"); for (i = 1; i <= n; i++) done[a[i]] = 1 }
+    FNR == 1 { flush(); cur = FILENAME; bg = ""; fg = ""; delete P }
+    /^[ \t]*#/ { next }
+    {
+      line = $0; gsub(/[ \t]/, "", line)
+      split(line, kv, "=")
+      if (kv[1] == "background") bg = kv[2]
+      else if (kv[1] == "foreground") fg = kv[2]
+      else if (kv[1] == "palette") P[kv[2] + 0] = kv[3]
+    }
+    END { flush(); printf "\n\033[2m%d theme(s)   next: theme try \"<name>\"   keep: theme add \"<name>\"\033[0m\n", count }
+  ' "${files[@]}"
+}
+
 cmd_remove() {
   local slug=${1:-}
   [ -n "$slug" ] || die "usage: theme remove <name>"
@@ -670,12 +733,13 @@ case "${1:-}" in
                else cat "$sheet"; fi ;;
   show|swatch) shift; cmd_show "$@" ;;
   try)         shift; cmd_try "$@" ;;
+  find|search) shift; cmd_find "$@" ;;
   add|import)  shift; cmd_add "$@" ;;
   remove|rm)   shift; cmd_remove "$@" ;;
   regen)       cmd_regen; note "regenerated for $(current_name)   $(ghostty_status)" ;;
   next|cycle)  cmd_next ;;
   -h|--help|help)
-    sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'
     printf '\nFull cheat sheet: theme commands   Docs: docs/theming.md\n'
     ;;
   *)           cmd_set "$1" ;;
