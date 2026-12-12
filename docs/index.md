@@ -15,7 +15,7 @@ actually installed and configured, not what could be.
 | Shell | zsh | starship prompt, fzf, zoxide, autosuggestions |
 | Terminal | Ghostty (Alacritty as fallback) | macOS 26 glass material, splits and tabs |
 | Multiplexer | tmux | auto-attaches over SSH |
-| Theming | one palette, three themes | [`theme <name>`](theming.md) switches every tool at once |
+| Theming | one palette, many themes incl. a neon/hacker set | [`theme pick`](theming.md) switches every tool at once |
 | AI | Claude Code + CodeCompanion | diff-reviewed edits inside the editor |
 
 ## Setting this up on a new machine

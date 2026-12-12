@@ -1,67 +1,106 @@
 # Theming
 
-One palette drives the terminal, shell prompt, fzf, Neovim, `bat` and
-`delta`. Switching it is one command:
+One command recolours everything — Ghostty, Neovim, the prompt, fzf, `bat`,
+`delta` and k9s — so the terminal and the editor always match.
+
+!!! tip "Forgot the commands?"
+    Type **`theme pick`** and choose from the list. For everything else, type
+    **`theme-commands`**: it prints the cheat sheet in the terminal.
+
+## Switching theme
+
+1. **`theme pick`** — a searchable list of every theme. The right-hand pane
+   previews each one in its real colours as you move: swatches, a prompt, a
+   diff. Press ++enter++ to switch, ++esc++ to cancel.
+2. In Ghostty press **++cmd+shift+comma++** to reload its
+   colours. Ghostty has no command-line reload, so this step is manual.
+3. **Restart Neovim** if it is open.
+
+The shell you ran it in restarts itself. Other open shells pick up the new
+colours with `exec zsh`.
+
+Know the name already? `theme matrix` switches straight to it.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| **`theme pick`** | **choose a theme from a list with a live preview** |
+| `theme <name>` | switch straight to a theme, e.g. `theme synthwave` |
+| `theme next` | cycle to the next theme |
+| `theme` | show which theme is active |
+| `theme list` | every theme with a one-line description |
+| `theme show [name]` | colour swatches for a theme, without switching |
+| `theme try` | browse all ~800 of Ghostty's built-in themes |
+| `theme try "Name"` | preview one built-in in Ghostty and the prompt only |
+| `theme regen` | end a `try` preview, or repair the generated configs |
+| `theme-commands` | the cheat sheet, in the terminal |
+
+## The themes
+
+**Neon / hacker**
+
+| Theme | Looks like |
+| --- | --- |
+| `matrix` | phosphor green on black, with red and yellow kept for errors and changes |
+| `cyberpunk-icy` | neon magenta, cyan and mint on void black |
+| `cyberdyne` | terminal green on deep cobalt |
+| `blue-matrix` | electric blue and neon green on graphite |
+| `synthwave` | neon pink, mint and gold on purple dusk |
+| `outrun-electric` | hot pink and electric blue on midnight indigo |
+| `oxocarbon` | IBM Carbon greys with cyan, blue and pink |
+| `poimandres` | mint, ice blue and pink on cool slate |
+| `amber-crt` | amber phosphor — for the look only: diffs and git status lose red/green |
+
+**Everyday**
+
+| Theme | Looks like |
+| --- | --- |
+| `tokyonight` | cool blue-violet on near-black (the default) |
+| `catppuccin-mocha` | warm, soft, low-contrast |
+| `gruvbox` | warm retro amber and olive on charcoal |
+| `solarized-osaka` | deep teal-black with Solarized accents |
+
+## Trying Ghostty's built-in themes
+
+Ghostty ships about 800 themes. To look through them without adding any:
 
 ```console
-$ theme list
-  amber-crt          monochrome amber phosphor, retro terminal
-  blue-matrix        electric blue and neon green on graphite
-  catppuccin-mocha   warm, soft, low-contrast
-  cyberdyne          terminal green on deep cobalt
-  cyberpunk-icy      neon magenta, cyan and mint on void black
-  gruvbox            warm retro amber and olive on charcoal
-  matrix             phosphor green on black, real red and amber for status
-  outrun-electric    hot pink and electric blue on midnight indigo
-  oxocarbon          IBM Carbon greys with cyan, blue and pink
-  poimandres         mint, ice blue and pink on cool slate
-  solarized-osaka    deep teal-black, Solarized accents (devaslife)
-  synthwave          neon pink, mint and gold on purple dusk
-● tokyonight         cool blue-violet on near-black
-
-$ theme solarized-osaka
-✓ switched to Solarized Osaka
-ghostty: ⌘⇧, to reload   nvim: restart   zsh: exec zsh
+$ theme try                      # Ghostty's own browser of every built-in
+$ theme try "Outrun Electric"    # apply one, then ⌘⇧, in Ghostty
+$ theme regen                    # back to your theme
 ```
 
-| Command | Does |
-| --- | --- |
-| `theme` | print the active theme name |
-| `theme list` | all themes, active one marked |
-| `theme pick` | fuzzy-pick with fzf; the preview shows each palette's swatches and a mock prompt and diff in its real colours |
-| `theme show [name]` | a palette as colour swatches (the active one by default) |
-| `theme <name>` | switch |
-| `theme next` | cycle to the next one |
-| `theme regen` | re-emit the generated files without switching; also ends a `try` |
-| `theme try [Name]` | preview one of Ghostty's ~800 built-in themes; no name opens Ghostty's own browser |
+A preview changes **only Ghostty and the prompt**. Neovim, bat and k9s stay
+on your current theme, and `theme` shows "(Ghostty previewing: …)" until you
+end it. To keep a built-in properly, so Neovim follows it too, add it as a
+theme: see [Adding a theme](#adding-a-theme).
 
-!!! note "`theme try` is a preview, not a switch"
-    It changes only Ghostty and the prompt. The prompt moves to the `ansi`
-    palette, which names terminal colour slots instead of hex, so it follows
-    whatever Ghostty shows. Neovim, bat and k9s stay on the current theme.
-    `theme` prints the theme name with "(Ghostty previewing: …)" while a
-    preview is up; `theme regen` ends it. A theme worth keeping should
-    become a `palettes/<name>.sh` so everything follows it.
+??? info "How the preview prompt follows Ghostty"
+    The prompt switches to an `ansi` palette that names terminal colour
+    slots ("bright-blue") instead of hex values, so it takes whatever
+    colours Ghostty is showing.
 
-### The neon / hacker set
+??? info "Which Neovim colorscheme each theme uses"
+    | Theme | Neovim | Note |
+    | --- | --- | --- |
+    | `tokyonight`, `catppuccin-mocha`, `gruvbox`, `solarized-osaka` | each theme's own plugin | |
+    | `cyberpunk-icy`, `cyberdyne`, `blue-matrix` | cyberdream.nvim | one neon scheme shared by three terminal themes, so the editor looks the same across them |
+    | `synthwave`, `outrun-electric` | fluoromachine.nvim | its `fluoromachine` and `retrowave` variants; `glow` off, as it paints backgrounds |
+    | `oxocarbon` | oxocarbon.nvim | no transparency option; `theme.clear_background()` does it |
+    | `poimandres` | poimandres.nvim | |
+    | `matrix`, `amber-crt` | mini.base16 | built from the palette file itself, so the editor matches Ghostty exactly |
 
-| Theme | Neovim | Note |
-| --- | --- | --- |
-| `cyberpunk-icy`, `cyberdyne`, `blue-matrix` | cyberdream.nvim | one neon scheme shared by three terminal themes |
-| `synthwave`, `outrun-electric` | fluoromachine.nvim | its `fluoromachine` and `retrowave` variants; `glow` off, it paints backgrounds |
-| `oxocarbon` | oxocarbon.nvim | no transparency option; `theme.clear_background()` does it |
-| `poimandres` | poimandres.nvim | |
-| `matrix`, `amber-crt` | mini.base16 | built from the palette file itself, so the editor matches Ghostty exactly |
+    The neon themes use `bat`'s `ansi` theme, which draws with the
+    terminal's own colours.
 
-These use `bat`'s `ansi` theme, which draws with the terminal's own colours.
-
-Several of Ghostty's bundled versions were broken and are fixed in the
-palette files, each of which says why: Oxocarbon's ANSI slots are scrambled
-(its red is cyan), Synthwave Everything sets black and bright black to
-white, Poimandres' bright black equals its foreground, and the stock Matrix
-foreground is too dim to read. `matrix` is hand-tuned so red, yellow and teal
-still carry meaning. `amber-crt` is monochrome on purpose: diffs and git status
-lose their colour there.
+??? info "Fixes to Ghostty's bundled versions"
+    Several of the bundled themes these started from were broken, and are
+    fixed in the palette files, each of which says why: Oxocarbon's ANSI
+    slots are scrambled (its red is cyan), Synthwave Everything sets black
+    and bright black to white, Poimandres' bright black equals its
+    foreground, and the stock Matrix foreground is too dim to read.
+    `matrix` is hand-tuned so red, yellow and teal still carry meaning.
 
 ## The look
 
@@ -69,8 +108,8 @@ The thing that makes this feel like glass is not the colour scheme — it is
 **blur plus padding plus transparency all the way down the stack**. Any one
 of them alone looks unfinished.
 
-- `background-opacity = 0.86` with `background-blur = macos-glass-regular`
-  in `ghostty/config`
+- `background-opacity = 0.86` with `background-blur = 20` in
+  `ghostty/config` (`macos-glass-regular` via `local.conf` on macOS 26+)
 - 14pt / 12pt window padding, and `macos-titlebar-style = hidden`
 - every Neovim colorscheme set `transparent`, including `sidebars` and
   `floats`
