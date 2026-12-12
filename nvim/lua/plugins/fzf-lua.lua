@@ -62,6 +62,26 @@ return {
     { "<leader>fc", function() require("fzf-lua").files({ cwd = vim.fn.stdpath("config") }) end,
       desc = "Find in nvim config" },
 
+    -- Neovim-only colorscheme, this session only. `theme pick` in the
+    -- shell is the one that changes Ghostty and the prompt as well.
+    -- FzfLua's own `colorschemes` lists only plugins already loaded, and
+    -- the theme plugins are lazy, so collect every colors/ file on disk;
+    -- :colorscheme then makes lazy.nvim load the plugin that owns it.
+    { "<leader>uC", function()
+        local seen, names = {}, {}
+        local files = vim.fn.globpath(vim.fn.stdpath("data") .. "/lazy/*", "colors/*", false, true)
+        vim.list_extend(files, vim.fn.globpath(vim.env.VIMRUNTIME, "colors/*", false, true))
+        for _, f in ipairs(files) do
+          local n = vim.fn.fnamemodify(f, ":t:r")
+          if not seen[n] then seen[n] = true; table.insert(names, n) end
+        end
+        table.sort(names)
+        require("fzf-lua").fzf_exec(names, {
+          prompt = "Colorscheme (nvim only)> ",
+          actions = { ["default"] = function(sel) if sel[1] then vim.cmd.colorscheme(sel[1]) end end },
+        })
+      end, desc = "Colorscheme picker (nvim only, this session)" },
+
     -- Search --------------------------------------------------------------
     { "<leader>/", "<cmd>FzfLua live_grep<cr>", desc = "Grep (live)" },
     { "<leader>sg", "<cmd>FzfLua live_grep<cr>", desc = "Grep (live)" },

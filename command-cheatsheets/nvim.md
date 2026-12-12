@@ -547,6 +547,7 @@ Inlay hints:        <Space>uh
 Format on save:     <Space>uf
 Treesitter context: <Space>ut
 Colour swatches:    <Space>uc
+Colorscheme picker: <Space>uC   (this session only; `theme pick` in the shell for everything)
 Markdown rendering: <Space>um
 Inspect highlight under cursor: <Space>ui
 
