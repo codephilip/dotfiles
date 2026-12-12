@@ -56,6 +56,8 @@ ghostty/theme.conf
 alacritty/theme-current.toml
 git/theme.gitconfig
 k8s/k9s/skins/theme-current.yaml
+# Marker that `theme try` is previewing a Ghostty built-in.
+theme/trying
 
 # gh keeps the auth token in the keychain, so hosts.yml is just the
 # logged-in account — still per-machine.
