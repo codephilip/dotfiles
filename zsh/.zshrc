@@ -295,7 +295,7 @@ theme() {
   command theme "$@" || return $?
 
   case "${1:-}" in
-    ''|current|list|ls|show|swatch|regen|-h|--help|help) return 0 ;;
+    ''|current|list|ls|show|swatch|regen|commands|cheat|cheatsheet|-h|--help|help) return 0 ;;
   esac
 
   exec zsh

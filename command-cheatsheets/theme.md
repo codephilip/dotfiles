@@ -64,4 +64,5 @@ Everyday
 ```
 theme regen      re-write every generated config for the active theme
 theme help       this list, short form
+theme commands   this cheat sheet (same as theme-commands)
 ```

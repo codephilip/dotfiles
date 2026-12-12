@@ -5,6 +5,7 @@
 #   theme                 show the active theme
 #   theme list            list available themes
 #   theme pick            fuzzy-pick a theme, with a colour preview
+#   theme commands        the full cheat sheet (also: theme-commands)
 #   theme <name>          switch to <name>
 #   theme next            cycle to the next theme
 #   theme regen           re-emit generated files without switching
@@ -495,13 +496,17 @@ case "${1:-}" in
                printf '\n' ;;
   list|ls)     cmd_list ;;
   pick)        cmd_pick ;;
+  commands|cheat|cheatsheet)
+               sheet="$CONFIG/command-cheatsheets/theme.md"
+               if command -v bat >/dev/null; then bat --style=plain --paging=never "$sheet"
+               else cat "$sheet"; fi ;;
   show|swatch) shift; cmd_show "$@" ;;
   try)         shift; cmd_try "$@" ;;
   regen)       cmd_regen; note "regenerated for $(current_name)" ;;
   next|cycle)  cmd_next ;;
   -h|--help|help)
-    sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'
-    printf '\nFull cheat sheet: theme-commands   Docs: docs/theming.md\n'
+    sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'
+    printf '\nFull cheat sheet: theme commands   Docs: docs/theming.md\n'
     ;;
   *)           cmd_set "$1" ;;
 esac

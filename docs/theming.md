@@ -5,7 +5,7 @@ One command recolours everything — Ghostty, Neovim, the prompt, fzf, `bat`,
 
 !!! tip "Forgot the commands?"
     Type **`theme pick`** and choose from the list. For everything else, type
-    **`theme-commands`**: it prints the cheat sheet in the terminal.
+    **`theme commands`**: it prints the cheat sheet in the terminal.
 
 ## Switching theme
 
@@ -34,7 +34,7 @@ Know the name already? `theme matrix` switches straight to it.
 | `theme try` | browse all ~800 of Ghostty's built-in themes |
 | `theme try "Name"` | preview one built-in in Ghostty and the prompt only |
 | `theme regen` | end a `try` preview, or repair the generated configs |
-| `theme-commands` | the cheat sheet, in the terminal |
+| `theme commands` | the cheat sheet, in the terminal (`theme-commands` works too) |
 
 ## The themes
 
