@@ -24,6 +24,8 @@ are parsed as belonging to that table. `palette` therefore lives in the
 header, not at the bottom.
 """
 import io
+import os
+import re
 
 BS = chr(92)
 
@@ -60,7 +62,9 @@ I = {
     "up": 0x2191, "down": 0x2193, "cross": 0x2717, "raquo": 0x00BB,
 }
 
-# Mirrors theme/palettes/*.sh. Add a theme there -> add it here too.
+# Hand-tuned prompt colours for the original four themes. Every other
+# theme/palettes/*.sh gets its prompt palette DERIVED by palette_from_sh()
+# below, so adding a theme no longer means editing this file.
 PALETTES = {
     "tokyonight": dict(
         fg="#c0caf5", muted="#565f89", blue="#7aa2f7", cyan="#7dcfff",
@@ -85,6 +89,54 @@ PALETTES = {
         orange="#fe8019",
     ),
 }
+
+# How a palette file's THEME_* values map onto the prompt's colour names.
+# Text colours come from the BRIGHT ANSI slots, which are the ones built
+# to be read as foreground. A file can override any one of them with
+# THEME_PROMPT_<NAME>, for schemes whose brights are pastels.
+DERIVE = [
+    ("fg", "FG"), ("muted", "GREY"), ("blue", "BR_BLUE"), ("cyan", "BR_CYAN"),
+    ("green", "BR_GREEN"), ("yellow", "BR_YELLOW"), ("red", "BR_RED"),
+    ("magenta", "ACCENT"), ("orange", "ORANGE"),
+]
+
+# `theme try` previews any of Ghostty's bundled themes, whose colours
+# this repo does not know. This palette names ANSI slots instead of hex,
+# so the prompt follows whatever the terminal is showing. (starship
+# spells ANSI magenta "purple"; "bright-magenta" is silently ignored.)
+ANSI_PALETTE = dict(
+    fg="bright-white", muted="bright-black", blue="bright-blue",
+    cyan="bright-cyan", green="bright-green", yellow="bright-yellow",
+    red="bright-red", magenta="bright-purple", orange="yellow",
+)
+
+PALETTE_DIR = "/Users/phil/.config/theme/palettes"
+
+
+def palette_from_sh(path):
+    vals = {}
+    for line in io.open(path, encoding="utf-8"):
+        m = re.match(r'\s*THEME_([A-Z_]+)="(#[0-9a-fA-F]{6})"', line)
+        if m:
+            vals[m.group(1)] = m.group(2).lower()
+    out = {}
+    for key, var in DERIVE:
+        override = vals.get("PROMPT_" + key.upper())
+        if override is None and var not in vals:
+            raise SystemExit("%s: no THEME_%s" % (path, var))
+        out[key] = override or vals[var]
+    return out
+
+
+def all_palettes():
+    pals = dict(PALETTES)
+    for f in sorted(os.listdir(PALETTE_DIR)):
+        name = f[:-3]
+        if f.endswith(".sh") and name not in pals:
+            pals[name] = palette_from_sh(os.path.join(PALETTE_DIR, f))
+    pals["ansi"] = ANSI_PALETTE
+    return pals
+
 
 HEADER = '''# =========================================================
 # starship.toml  --  prompt configuration
@@ -389,9 +441,10 @@ disabled = false
 
     # --- palettes --------------------------------------------------
     A("\n# --- Palettes --------------------------------------------\n"
-      "# Mirrors theme/palettes/*.sh. Selected by the top-level `palette`\n"
-      "# key in the header, which scripts/theme rewrites.\n")
-    for name, colors in PALETTES.items():
+      "# One per theme/palettes/*.sh (derived unless hand-tuned in\n"
+      "# gen-starship.py), plus `ansi` for `theme try`. Selected by the\n"
+      "# top-level `palette` key in the header, which scripts/theme rewrites.\n")
+    for name, colors in all_palettes().items():
         A("\n[palettes.%s]\n" % name)
         for key, value in colors.items():
             A('%s = "%s"\n' % (key, value))

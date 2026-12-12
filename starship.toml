@@ -262,8 +262,9 @@ disabled = true
 disabled = false
 
 # --- Palettes --------------------------------------------
-# Mirrors theme/palettes/*.sh. Selected by the top-level `palette`
-# key in the header, which scripts/theme rewrites.
+# One per theme/palettes/*.sh (derived unless hand-tuned in
+# gen-starship.py), plus `ansi` for `theme try`. Selected by the
+# top-level `palette` key in the header, which scripts/theme rewrites.
 
 [palettes.tokyonight]
 fg = "#c0caf5"
@@ -308,3 +309,113 @@ yellow = "#fabd2f"
 red = "#fb4934"
 magenta = "#d3869b"
 orange = "#fe8019"
+
+[palettes.amber-crt]
+fg = "#ffb000"
+muted = "#8a6a20"
+blue = "#ffab3d"
+cyan = "#ffe3b0"
+green = "#ffc742"
+yellow = "#ffe08a"
+red = "#ff8a1e"
+magenta = "#ffd27f"
+orange = "#ff8c00"
+
+[palettes.blue-matrix]
+fg = "#00a2ff"
+muted = "#686868"
+blue = "#00b0ff"
+cyan = "#60fdff"
+green = "#5ffa68"
+yellow = "#fffc67"
+red = "#ff6e67"
+magenta = "#d57bff"
+orange = "#ff9e40"
+
+[palettes.cyberdyne]
+fg = "#00ff92"
+muted = "#7a78b8"
+blue = "#4aa8ff"
+cyan = "#6bffdd"
+green = "#00ff92"
+yellow = "#ffd75f"
+red = "#ff8373"
+magenta = "#ff90fe"
+orange = "#ffb35c"
+
+[palettes.cyberpunk-icy]
+fg = "#d4b3f7"
+muted = "#6a6a9a"
+blue = "#9955ff"
+cyan = "#55ffff"
+green = "#33ffb2"
+yellow = "#fffe33"
+red = "#ff3377"
+magenta = "#ff00ff"
+orange = "#ff9f1c"
+
+[palettes.matrix]
+fg = "#7ef29d"
+muted = "#3f7a50"
+blue = "#40c9a2"
+cyan = "#7fffd4"
+green = "#6bff8f"
+yellow = "#f2e86d"
+red = "#ff5f5f"
+magenta = "#39ff6a"
+orange = "#f5a623"
+
+[palettes.outrun-electric]
+fg = "#f2f3f7"
+muted = "#546a90"
+blue = "#6dc6fd"
+cyan = "#84daff"
+green = "#c6e76d"
+yellow = "#ffe359"
+red = "#ef6d85"
+magenta = "#ff2afc"
+orange = "#ff8c42"
+
+[palettes.oxocarbon]
+fg = "#f2f4f8"
+muted = "#6f6f6f"
+blue = "#8cb6ff"
+cyan = "#52bdff"
+green = "#46c880"
+yellow = "#ffe97b"
+red = "#f16da6"
+magenta = "#be95ff"
+orange = "#ff7eb6"
+
+[palettes.poimandres]
+fg = "#a6accd"
+muted = "#767c9d"
+blue = "#add7ff"
+cyan = "#89ddff"
+green = "#5de4c7"
+yellow = "#fffac2"
+red = "#d0679d"
+magenta = "#fcc5e9"
+orange = "#fffac2"
+
+[palettes.synthwave]
+fg = "#f0eff1"
+muted = "#848bbd"
+blue = "#36f9f6"
+cyan = "#f92aad"
+green = "#72f1b8"
+yellow = "#fff951"
+red = "#f97e72"
+magenta = "#ff7edb"
+orange = "#f88414"
+
+[palettes.ansi]
+fg = "bright-white"
+muted = "bright-black"
+blue = "bright-blue"
+cyan = "bright-cyan"
+green = "bright-green"
+yellow = "bright-yellow"
+red = "bright-red"
+magenta = "bright-purple"
+orange = "yellow"
