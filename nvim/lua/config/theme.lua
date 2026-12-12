@@ -88,8 +88,17 @@ local function read_current()
   -- An unknown name means the file and this table have drifted. Fall
   -- back rather than letting vim.cmd.colorscheme throw at startup,
   -- which would leave the editor unusably unstyled.
-  if name == "" or not M.themes[name] then
+  if name == "" then
     return FALLBACK
+  end
+  -- A theme made by `theme add` has a palette file but no entry above:
+  -- build it with mini.base16 from that file, so it matches Ghostty.
+  if not M.themes[name] then
+    local palette = vim.fn.expand("~/.config/theme/palettes/" .. name .. ".sh")
+    if vim.fn.filereadable(palette) == 0 then
+      return FALLBACK
+    end
+    M.themes[name] = { plugin = "base16", lualine = "auto" }
   end
 
   return name

@@ -12,6 +12,8 @@
 #   theme show [name]     print a palette as colour swatches
 #   theme try [ghostty]   preview any Ghostty built-in theme; with no
 #                         argument, open Ghostty's own theme browser
+#   theme add "<ghostty>" make a Ghostty built-in a full theme (nvim too)
+#   theme remove <name>   delete a theme that theme add created
 #
 # Ghostty reloads by itself on a switch (SIGUSR2, Ghostty 1.4+).
 #
@@ -443,7 +445,7 @@ cmd_try() {
   printf '%s\n' "$name" > "$TRY_FILE"
 
   printf '\033[32m✓\033[0m previewing Ghostty \033[1m%s\033[0m\n' "$name"
-  note "$(ghostty_status)   back to $(current_name): theme regen"
+  note "$(ghostty_status)   keep it: theme add \"$name\"   back to $(current_name): theme regen"
 }
 
 # --- Ghostty reload --------------------------------------
@@ -468,6 +470,146 @@ ghostty_reload() {
 ghostty_status() {
   if ghostty_reload; then printf 'ghostty: reloaded'
   else printf 'ghostty: ⌘⇧, to reload'; fi
+}
+
+# --- Importing Ghostty built-ins -------------------------
+
+# Path of a Ghostty theme file by its display name: the user's own
+# themes first, then the app's bundled set. GHOSTTY_RESOURCES_DIR is set
+# by Ghostty in every shell it starts.
+ghostty_theme_file() {
+  local name=$1 dir
+  for dir in "$CONFIG/ghostty/themes" \
+             "${GHOSTTY_RESOURCES_DIR:+$GHOSTTY_RESOURCES_DIR/themes}" \
+             /Applications/Ghostty.app/Contents/Resources/ghostty/themes \
+             /usr/share/ghostty/themes; do
+    [ -n "$dir" ] && [ -r "$dir/$name" ] && { printf '%s' "$dir/$name"; return 0; }
+  done
+  return 1
+}
+
+# Mix two hex colours: blend A B 25 is 25% of the way from A to B.
+blend() {
+  local a=${1#\#} b=${2#\#} t=$3 out="" i x y
+  for i in 0 2 4; do
+    x=$((16#${a:i:2})); y=$((16#${b:i:2}))
+    out+=$(printf '%02x' $(( x + (y - x) * t / 100 )))
+  done
+  printf '#%s' "$out"
+}
+
+# Rough distance between two colours (sum of channel differences, 0-765).
+cdist() {
+  local a=${1#\#} b=${2#\#} i d=0 x
+  for i in 0 2 4; do
+    x=$(( 16#${a:i:2} - 16#${b:i:2} )); [ $x -lt 0 ] && x=$(( -x ))
+    d=$(( d + x ))
+  done
+  printf '%d' "$d"
+}
+
+cmd_add() {
+  [ $# -ge 1 ] || die 'usage: theme add "<Ghostty theme name>" [short-name]   (browse: theme try)'
+  local gname=$1 slug=${2:-} file
+  file=$(ghostty_theme_file "$gname") \
+    || die "Ghostty has no theme '$gname' (names are case-sensitive; browse: theme try)"
+  [ -n "$slug" ] || slug=$(printf '%s' "$gname" | tr '[:upper:]' '[:lower:]' \
+    | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')
+  case "$slug" in ''|*[!a-z0-9-]*) die "short name must be lowercase letters, digits and -" ;; esac
+  local out="$PALETTE_DIR/$slug.sh"
+  [ -e "$out" ] && die "a theme called '$slug' exists already (choose another: theme add \"$gname\" <short-name>)"
+
+  local -a P=()
+  local bg="" fg="" cur="" ct="" sel="" key val
+  while IFS= read -r line; do
+    case "$line" in \#*|'') continue ;; *=*) ;; *) continue ;; esac
+    key=$(printf '%s' "${line%%=*}" | tr -d '[:space:]')
+    val=$(printf '%s' "${line#*=}" | tr -d '[:space:]')
+    case "$key" in
+      background) bg=$val ;;
+      foreground) fg=$val ;;
+      cursor-color) cur=$val ;;
+      cursor-text) ct=$val ;;
+      selection-background) sel=$val ;;
+      palette) P[${val%%=*}]=${val#*=} ;;
+    esac
+  done < "$file"
+  local i
+  for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    [ -n "${P[$i]:-}" ] || die "'$gname' does not define all 16 colours; it cannot be imported"
+    P[$i]=$(printf '%s' "${P[$i]}" | tr '[:upper:]' '[:lower:]')
+  done
+  [ -n "$bg" ] && [ -n "$fg" ] || die "'$gname' has no background/foreground"
+  bg=$(printf '%s' "$bg" | tr '[:upper:]' '[:lower:]'); fg=$(printf '%s' "$fg" | tr '[:upper:]' '[:lower:]')
+  [ "${bg:0:1}" = "#" ] || bg="#$bg"; [ "${fg:0:1}" = "#" ] || fg="#$fg"
+  for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    [ "${P[$i]:0:1}" = "#" ] || P[$i]="#${P[$i]}"
+  done
+
+  # Repair what bundled themes most often get wrong (see the fixes in
+  # docs/theming.md): a bright black that is unreadable against the
+  # background or indistinguishable from the text, and a selection
+  # missing or too light to sit behind text.
+  local fixes=""
+  local grey=${P[8]}
+  if [ "$(cdist "$grey" "$bg")" -lt 90 ] || [ "$(cdist "$grey" "$fg")" -lt 90 ]; then
+    grey=$(blend "$bg" "$fg" 45); P[8]=$grey
+    fixes+="#   bright black was too close to the background or text; now $grey\n"
+  fi
+  [ "${cur:0:1}" = "#" ] || cur=$fg
+  [ "${ct:0:1}" = "#" ] || ct=$bg
+  if [ "${sel:0:1}" != "#" ] || [ "$(cdist "$sel" "$bg")" -gt 300 ]; then
+    sel=$(blend "$bg" "$fg" 22)
+    fixes+="#   selection was missing or too bright behind text; now $sel\n"
+  fi
+  local warn=""
+  if [ "$(cdist "${P[1]}" "${P[2]}")" -lt 90 ]; then
+    warn="red and green are near-identical: diffs and git status will lose their colour signal"
+  fi
+
+  {
+    printf '# =========================================================\n'
+    printf '# %s\n#\n' "$gname"
+    printf '# IMPORTED by `theme add` from Ghostty'"'"'s built-in "%s".\n' "$gname"
+    printf '# Neovim builds its colorscheme from this file (mini.base16),\n'
+    printf '# so editor and terminal match exactly. Edit freely, then\n'
+    printf '# `theme regen`. Delete with: theme remove %s\n' "$slug"
+    if [ -n "$fixes" ]; then printf '#\n# Repaired on import:\n'; printf "$fixes"; fi
+    printf '# =========================================================\n\n'
+    printf 'THEME_NAME="%s"\nTHEME_LABEL="%s"\nTHEME_BLURB="imported from Ghostty"\n' "$slug" "$gname"
+    printf 'THEME_IMPORTED="%s"\n\n' "$gname"
+    printf 'THEME_BAT="ansi"\nTHEME_NVIM="%s"\nTHEME_LUALINE="auto"\n\n' "$slug"
+    printf 'THEME_BG="%s"\nTHEME_FG="%s"\n' "$bg" "$fg"
+    printf 'THEME_BG_HL="%s"\nTHEME_SELECTION="%s"\n' "$(blend "$bg" "$fg" 10)" "$sel"
+    printf 'THEME_CURSOR="%s"\nTHEME_CURSOR_TEXT="%s"\n\n' "$cur" "$ct"
+    printf 'THEME_GREY="%s"\n' "$grey"
+    printf 'THEME_ORANGE="%s"\n' "$(blend "${P[9]}" "${P[11]}" 50)"
+    printf 'THEME_ACCENT="%s"\n\n' "${P[13]}"
+    printf 'THEME_SURFACE="%s"\nTHEME_SURFACE_ALT="%s"\n\n' "$(blend "$bg" "$fg" 8)" "$(blend "$bg" "$fg" 16)"
+    local names=(BLACK RED GREEN YELLOW BLUE MAGENTA CYAN WHITE)
+    for i in 0 1 2 3 4 5 6 7; do printf 'THEME_%s="%s"\n' "${names[$i]}" "${P[$i]}"; done
+    printf '\n'
+    for i in 0 1 2 3 4 5 6 7; do printf 'THEME_BR_%s="%s"\n' "${names[$i]}" "${P[$((i + 8))]}"; done
+  } > "$out"
+
+  python3 "$CONFIG/scripts/gen-starship.py" >/dev/null || die "could not regenerate starship.toml"
+  printf '\033[32m✓\033[0m added \033[1m%s\033[0m from Ghostty'"'"'s "%s"\n' "$slug" "$gname"
+  [ -n "$fixes" ] && note "repaired on import -- see the top of theme/palettes/$slug.sh"
+  [ -n "$warn" ] && printf '\033[33mwarning:\033[0m %s\n' "$warn"
+  note "switch to it: theme $slug"
+}
+
+cmd_remove() {
+  local slug=${1:-}
+  [ -n "$slug" ] || die "usage: theme remove <name>"
+  local file="$PALETTE_DIR/$slug.sh"
+  [ -r "$file" ] || die "no theme '$slug'"
+  grep -q '^THEME_IMPORTED=' "$file" \
+    || die "'$slug' is a hand-made theme, not one from theme add; delete theme/palettes/$slug.sh yourself if you mean it"
+  [ "$slug" = "$(current_name)" ] && die "'$slug' is the active theme; switch away first"
+  rm -f "$file"
+  python3 "$CONFIG/scripts/gen-starship.py" >/dev/null || die "could not regenerate starship.toml"
+  printf '\033[32m✓\033[0m removed %s\n' "$slug"
 }
 
 cmd_regen() {
@@ -528,10 +670,12 @@ case "${1:-}" in
                else cat "$sheet"; fi ;;
   show|swatch) shift; cmd_show "$@" ;;
   try)         shift; cmd_try "$@" ;;
+  add|import)  shift; cmd_add "$@" ;;
+  remove|rm)   shift; cmd_remove "$@" ;;
   regen)       cmd_regen; note "regenerated for $(current_name)   $(ghostty_status)" ;;
   next|cycle)  cmd_next ;;
   -h|--help|help)
-    sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//'
     printf '\nFull cheat sheet: theme commands   Docs: docs/theming.md\n'
     ;;
   *)           cmd_set "$1" ;;
