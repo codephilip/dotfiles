@@ -234,7 +234,7 @@ C-a ?        list all keys
 tmux theme pick     pick a style; the status line previews it live
 C-a S               the same picker, in a popup
 tmux theme dev      switch directly (minimal stats meters brackets dev cockpit hacker zen
-                                         ops cloud sre server)
+                                         ops cloud sre server k8s)
 tmux theme commands the full sheet
 ```
 

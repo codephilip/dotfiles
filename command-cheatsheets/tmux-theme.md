@@ -47,6 +47,20 @@ ops        who and where: user@host, SSH, OS, IP, VPN, and the pane's ssh target
 cloud      kube context:namespace, AWS profile (region), gcloud, Docker, Terraform
 sre        two lines: identity + contexts on top, machine health below
 server     for tmux ON a box: host banner at the top, coloured by environment
+k8s        context:namespace + LIVE pod counts: ready/total, pending, failing,
+           nodes ready/total, and how old the numbers are
+```
+
+The `k8s` style is the only one that asks a cluster. It runs `kubectl get pods -A`
+and `kubectl get nodes` in the background at most every 30 s and caches the
+answer, so the bar never waits:
+
+```
+pods …               no answer yet (first few seconds)
+pods unreachable     kubectl failed: login expired, VPN down, cluster gone
+TMUX_K8S_TTL=60      refresh less often (set in your shell before starting tmux)
+TMUX_K8S_SCOPE=namespace   count only the current namespace (big clusters,
+                     or when you can't list pods cluster-wide)
 ```
 
 Colours that mean something:

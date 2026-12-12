@@ -239,6 +239,7 @@ Inside tmux, ++ctrl+a++ ++shift+s++ opens the same picker in a popup.
 | `cloud` | kube `context:namespace`, AWS profile (region), gcloud project, Docker context, Terraform workspace |
 | `sre` | two lines: identity and contexts on top, machine health (CPU, RAM, load, disk, uptime) below |
 | `server` | for tmux running **on** a box: the host's name as a banner at the top, coloured by environment |
+| `k8s` | kube `context:namespace` plus **live** pod counts: ready/total, pending, failing, nodes ready/total, and how old the numbers are |
 
 Readings turn yellow, then red, as they climb. Battery disappears on a
 machine without one, and the git and kube chips disappear outside a repo or
@@ -261,7 +262,21 @@ The cloud chips read config files, never the CLIs or the network:
 `~/.kube/config` (or `$KUBECONFIG`), `~/.aws/config` with `$AWS_PROFILE`,
 gcloud's `active_config`, `~/.docker/config.json`, and the pane directory's
 `.terraform/environment`. They hide when the tool isn't set up, and Docker
-shows only when it isn't on its default context. One limit: `$AWS_PROFILE`
+shows only when it isn't on its default context. **Live cluster numbers (`k8s` style).** The pod and node counts are the
+only readings that talk to a cluster. `stat` keeps them in a cache file per
+context and, when it's older than `TMUX_K8S_TTL` seconds (default 30), starts
+one detached `kubectl get pods -A` plus one `kubectl get nodes` (10 s request
+timeout, stdin closed so a login plugin fails instead of prompting). The bar
+reads the cache and never waits. It shows `…` until the first answer and
+`unreachable` when kubectl fails. "pods 38/41" means running and fully ready
+out of all pods except finished jobs. Pending covers Pending, ContainerCreating,
+Init, Terminating and not-ready Running pods; failing is everything else
+(CrashLoopBackOff, Error, ImagePullBackOff…). Set
+`TMUX_K8S_SCOPE=namespace` to count only the current namespace. The style
+switches clusters with your kube context, so leaving it on a prod context
+means a read-only list request against prod every 30 s.
+
+One limit: `$AWS_PROFILE`
 is read from tmux's environment, not the pane's, so a profile exported in
 just one shell won't show.
 
@@ -281,7 +296,8 @@ has no colours of its own to set.
       and sources the style into the running server.
     - The readings come from `tmux/bin/stat`: system (`cpu mem memgb load
       disk battery uptime`), machine (`user host os kernel ip vpn ssh`),
-      pane (`git tf remote`) and cloud (`k8s kns aws gcloud docker`), with
+      pane (`git tf remote`), cloud (`k8s kns aws gcloud docker`) and live
+      cluster (`pods pending failing nodes kage`), with
       `--bar`, `--hot N`, `--env` and `--root` to shape them. Each is a few milliseconds of `ps`, `sysctl`,
       `vm_stat` or `/proc` — never `top -l` or `kubectl`, which are far too
       slow to run every few seconds. Linux is supported by the same script.
