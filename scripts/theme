@@ -13,6 +13,8 @@
 #   theme try [ghostty]   preview any Ghostty built-in theme; with no
 #                         argument, open Ghostty's own theme browser
 #
+# Ghostty reloads by itself on a switch (SIGUSR2, Ghostty 1.4+).
+#
 # ---------------------------------------------------------
 # How this works
 #
@@ -441,7 +443,31 @@ cmd_try() {
   printf '%s\n' "$name" > "$TRY_FILE"
 
   printf '\033[32m✓\033[0m previewing Ghostty \033[1m%s\033[0m\n' "$name"
-  note "ghostty: ⌘⇧, to reload   back to $(current_name): theme regen"
+  note "$(ghostty_status)   back to $(current_name): theme regen"
+}
+
+# --- Ghostty reload --------------------------------------
+# Ghostty has no CLI reload, but it reloads its config on SIGUSR2. The
+# catch: SIGUSR2's default action is to TERMINATE a process, so a Ghostty
+# that does not handle it would close every window instead. Only signal
+# versions known to handle it -- 1.4.0 was tested (a throwaway instance
+# survived the signal); widen the gate only after testing an older one.
+# THEME_NO_RELOAD=1 turns this off.
+ghostty_reload() {
+  [ "${THEME_NO_RELOAD:-0}" = 1 ] && return 1
+  command -v ghostty >/dev/null || return 1
+  pgrep -x ghostty >/dev/null || return 1
+  local v major minor rest
+  v=$(ghostty +version 2>/dev/null | awk '$1 == "-" && $2 == "version:" {print $3; exit}')
+  major=${v%%.*}; rest=${v#*.}; minor=${rest%%.*}
+  case "$major$minor" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$major" -gt 1 ] || { [ "$major" -eq 1 ] && [ "$minor" -ge 4 ]; } || return 1
+  pkill -USR2 -x ghostty
+}
+
+ghostty_status() {
+  if ghostty_reload; then printf 'ghostty: reloaded'
+  else printf 'ghostty: ⌘⇧, to reload'; fi
 }
 
 cmd_regen() {
@@ -465,7 +491,7 @@ cmd_set() {
   printf '%s\n' "$name" > "$CURRENT_FILE"
 
   printf '\033[32m✓\033[0m switched to \033[1m%s\033[0m\n' "$THEME_LABEL"
-  note "ghostty: ⌘⇧, to reload   nvim: restart   zsh: exec zsh"
+  note "$(ghostty_status)   nvim: restart   other shells: exec zsh"
 }
 
 cmd_next() {
@@ -502,10 +528,10 @@ case "${1:-}" in
                else cat "$sheet"; fi ;;
   show|swatch) shift; cmd_show "$@" ;;
   try)         shift; cmd_try "$@" ;;
-  regen)       cmd_regen; note "regenerated for $(current_name)" ;;
+  regen)       cmd_regen; note "regenerated for $(current_name)   $(ghostty_status)" ;;
   next|cycle)  cmd_next ;;
   -h|--help|help)
-    sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'
     printf '\nFull cheat sheet: theme commands   Docs: docs/theming.md\n'
     ;;
   *)           cmd_set "$1" ;;
