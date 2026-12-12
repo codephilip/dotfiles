@@ -122,11 +122,18 @@ depending on how much you want to change:
 
 | Want | Command | Changes |
 | --- | --- | --- |
-| look through Ghostty's ~800 themes | `theme try` | nothing — opens Ghostty's browser |
+| search Ghostty's ~800 themes by name | `theme find kanagawa` | nothing — lists matches with colour swatches |
+| look through them with a live preview | `theme try` | nothing — opens Ghostty's browser |
 | try one of them for now | `theme try "Outrun Electric"` | Ghostty + prompt only; `theme regen` undoes it |
 | keep one, everywhere | `theme add "Dracula"` then `theme dracula` | everything, Neovim included (built from the same colours) |
 | drop one you added | `theme remove dracula` | |
 | a different Neovim scheme, editor only | `Space u C` inside Neovim | this Neovim session only |
+
+**Where to look:** `theme try` is the best preview — every theme, full screen,
+in your real terminal. `theme find <word>` is the quick search when you half
+remember a name. Online, the same themes are in the gallery at
+[iterm2colorschemes.com](https://iterm2colorschemes.com) (Ghostty's set comes
+from that project).
 
 See [docs/theming.md](docs/theming.md) for the full list and how it works.
 

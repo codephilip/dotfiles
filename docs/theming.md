@@ -31,7 +31,8 @@ Know the name already? `theme matrix` switches straight to it.
 | `theme` | show which theme is active |
 | `theme list` | every theme with a one-line description |
 | `theme show [name]` | colour swatches for a theme, without switching |
-| `theme try` | browse all ~800 of Ghostty's built-in themes |
+| `theme find [word]` | search Ghostty's ~800 built-ins by name, with colour swatches |
+| `theme try` | browse all ~800 of Ghostty's built-in themes with a live preview |
 | `theme try "Name"` | preview one built-in in Ghostty and the prompt only |
 | `theme add "Name"` | make a Ghostty built-in a full theme, Neovim included |
 | `theme remove <name>` | delete a theme that `theme add` created |
@@ -71,16 +72,27 @@ should change:
 
 | You want | Run | What changes |
 | --- | --- | --- |
+| to search by name | `theme find kanagawa` | nothing — lists matches with swatches |
 | to browse everything Ghostty ships | `theme try` | nothing — opens Ghostty's own browser |
 | to see one for a while | `theme try "Outrun Electric"` | **Ghostty + prompt only**; `theme regen` goes back |
 | to keep one, everywhere | `theme add "Dracula"`, then `theme dracula` | **everything**, Neovim included |
 | to get rid of one you added | `theme remove dracula` | |
 | a different scheme in the editor only | ++space++ ++u++ ++shift+c++ in Neovim | **this Neovim session only** |
 
+### Where to look
+
+| | How | Good for |
+| --- | --- | --- |
+| **Best preview** | `theme try` | Ghostty's full-screen browser: every theme, live, in your own terminal with your font. Press ++question++ inside for its keys. |
+| **Quick search** | `theme find <word>` | a name you half remember. Prints each match with swatches — its background and text ("Aa"), then red, green, yellow, blue, magenta, cyan — and marks ones you have already added. `theme find` alone lists all of them. |
+| **On your own prompt** | `theme try "Name"` | how a theme looks on your real prompt, `ls` and `git status` before you commit to it. |
+| **On the web** | [iterm2colorschemes.com](https://iterm2colorschemes.com) | browsing screenshots away from the terminal. Ghostty's themes come from this project; a few names differ slightly, so confirm with `theme find`. |
+
 A typical session:
 
 ```console
-$ theme try                      # find one you like in Ghostty's browser
+$ theme find kanagawa            # what is there?
+$ theme try                      # or browse everything in Ghostty's browser
 $ theme try "Kanagawa Wave"      # see it on your own prompt
 $ theme add "Kanagawa Wave"      # keep it -> becomes `kanagawa-wave`
 $ theme kanagawa-wave            # switch, Neovim included

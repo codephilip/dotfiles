@@ -30,6 +30,8 @@ other shells     exec zsh     (the shell you switched in restarts itself)
 ## More themes — Ghostty's ~800, and Neovim-only
 
 ```
+theme find kanagawa             search them by name, with colour swatches
+theme find                      ...or list all ~800
 theme try                       browse every Ghostty built-in (Ghostty's own browser)
 theme try "Outrun Electric"     preview one: Ghostty + prompt only
 theme regen                     end the preview, back to your theme
@@ -41,6 +43,9 @@ theme remove dracula            delete one you added
 
 Space u C   (in Neovim)         any installed colorscheme, this session only
 ```
+
+Where to look: `theme try` is the best preview (live, full screen).
+On the web: iterm2colorschemes.com — Ghostty's themes come from there.
 
 ## The themes
 
