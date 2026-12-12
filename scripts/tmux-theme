@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# =========================================================
+# tmux-theme — switch the tmux status line between styles
+#
+#   tmux theme                 show the active style
+#   tmux theme list            list the styles
+#   tmux theme pick            choose with fzf; the status line previews
+#                              each style LIVE as you move, Esc reverts
+#   tmux theme <name>          switch to <name>
+#   tmux theme next            cycle to the next style
+#   tmux theme show <name>     what a style shows, without switching
+#   tmux theme preview <name>  apply to the running tmux without saving
+#   tmux theme regen           re-apply the saved style (ends a preview)
+#   tmux theme commands        the cheat sheet
+#
+# Inside tmux: prefix S opens the picker in a popup.
+#
+# `tmux theme ...` is routed here by a zsh function in .zshrc; any other
+# `tmux ...` goes to tmux itself. This script is also on PATH as
+# tmux-theme.
+#
+# ---------------------------------------------------------
+# How this works
+#
+# tmux/styles/<name>.conf are tmux config files. Each sources _base.conf
+# first, so applying one is a full reset to that look. tmux/style holds
+# the active name (tracked in git, like theme/current); tmux.conf reads
+# it at startup. Switching writes that file and sources the style into
+# the running server, so it shows at once in every attached session.
+#
+# Colours are the terminal's ANSI colours, so a style looks right on
+# every `theme` -- the two switchers are independent and compose.
+# =========================================================
+set -euo pipefail
+
+CONFIG="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+STYLE_DIR="$CONFIG/tmux/styles"
+STYLE_FILE="$CONFIG/tmux/style"
+DEFAULT_STYLE="minimal"
+
+die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+note() { printf '\033[2m%s\033[0m\n' "$*"; }
+
+available() {
+  local f
+  for f in "$STYLE_DIR"/*.conf; do
+    f=$(basename "$f" .conf)
+    [ "${f:0:1}" = "_" ] || printf '%s\n' "$f"     # _base is not a style
+  done
+}
+
+current_name() {
+  local n=""
+  [ -r "$STYLE_FILE" ] && n=$(tr -d '[:space:]' < "$STYLE_FILE")
+  [ -n "$n" ] && [ -r "$STYLE_DIR/$n.conf" ] && { printf '%s' "$n"; return; }
+  printf '%s' "$DEFAULT_STYLE"
+}
+
+# A style's "# desc:" / "# shows:" header line.
+meta() { sed -n "s/^# $2: //p" "$STYLE_DIR/$1.conf" | head -1; }
+
+check() { [ -r "$STYLE_DIR/$1.conf" ] && [ "${1:0:1}" != "_" ] || die "no tmux style '$1' (see: tmux theme list)"; }
+
+server_running() { command tmux info >/dev/null 2>&1; }
+
+# Load a style into the running server, if there is one.
+apply() {
+  server_running || return 1
+  command tmux source-file "$STYLE_DIR/$1.conf"
+  # Redraw now rather than at the next status-interval.
+  command tmux refresh-client -S 2>/dev/null || true
+}
+
+cmd_status() {
+  local n; n=$(current_name)
+  printf '%s  \033[2m%s\033[0m\n' "$n" "$(meta "$n" desc)"
+}
+
+cmd_list() {
+  local cur n; cur=$(current_name)
+  for n in $(available); do
+    if [ "$n" = "$cur" ]; then
+      printf '\033[1m● %-10s %s\033[0m\n' "$n" "$(meta "$n" desc)"
+    else
+      printf '  %-10s \033[2m%s\033[0m\n' "$n" "$(meta "$n" desc)"
+    fi
+  done
+}
+
+cmd_show() {
+  local n=${1:-$(current_name)}; check "$n"
+  printf '\n  \033[1m%s\033[0m\n\n' "$n"
+  printf '  %s\n\n' "$(meta "$n" desc)"
+  printf '  \033[2mshows:\033[0m %s\n\n' "$(meta "$n" shows)"
+  # The comment block under the header, for the detail.
+  sed -n '3,/^source-file/p' "$STYLE_DIR/$n.conf" | sed '$d' | sed -n 's/^# \{0,1\}/  /p' \
+    | sed '/^  *$/d' | sed 's/^/\x1b[2m/; s/$/\x1b[0m/'
+  printf '\n'
+  if [ -n "${TMUX:-}" ]; then
+    note "  ↓ the status line is showing it live"
+  elif server_running; then
+    note "  (previewed live on your tmux sessions)"
+  fi
+}
+
+cmd_set() {
+  local n=$1; check "$n"
+  printf '%s\n' "$n" > "$STYLE_FILE"
+  if apply "$n"; then
+    printf '\033[32m✓\033[0m tmux style \033[1m%s\033[0m — applied\n' "$n"
+  else
+    printf '\033[32m✓\033[0m tmux style \033[1m%s\033[0m — tmux is not running; it applies next start\n' "$n"
+  fi
+}
+
+cmd_preview() {
+  local n=${1:-}; [ -n "$n" ] || die "usage: tmux theme preview <name>"; check "$n"
+  apply "$n" || die "tmux is not running; nothing to preview on"
+}
+
+cmd_regen() {
+  local n; n=$(current_name)
+  apply "$n" && note "re-applied $n" || note "tmux is not running"
+}
+
+cmd_next() {
+  local cur; cur=$(current_name)
+  local -a all=(); local n i
+  for n in $(available); do all+=("$n"); done
+  for i in "${!all[@]}"; do
+    if [ "${all[$i]}" = "$cur" ]; then cmd_set "${all[$(( (i + 1) % ${#all[@]} ))]}"; return; fi
+  done
+  cmd_set "${all[0]}"
+}
+
+cmd_pick() {
+  command -v fzf >/dev/null || die "tmux theme pick needs fzf"
+  local cur choice n header
+  cur=$(current_name)
+  if server_running; then
+    header="moving previews live on the status line · enter: keep · esc: put back"
+  else
+    header="tmux is not running: no live preview · enter: choose · esc: cancel"
+  fi
+  # focus:execute-silent applies each style as the cursor lands on it;
+  # on Esc the saved style is re-applied, so nothing changes.
+  choice=$(
+    for n in $(available); do
+      printf '%s\t%s %s\n' "$n" "$([ "$n" = "$cur" ] && echo '●' || echo ' ')" "$(meta "$n" desc)"
+    done | fzf --prompt='tmux style › ' --layout=reverse --height=100% \
+               --delimiter='\t' --tabstop=12 --ansi \
+               --header="$header" \
+               --bind "focus:execute-silent('$0' preview {1} 2>/dev/null)" \
+               --preview "'$0' show {1}" --preview-window=down,45%,border-top,wrap
+  ) || { apply "$cur" 2>/dev/null || true; return 1; }
+  cmd_set "${choice%%$'\t'*}"
+}
+
+cmd_commands() {
+  local sheet="$CONFIG/command-cheatsheets/tmux-theme.md"
+  if command -v bat >/dev/null; then bat --style=plain --paging=never "$sheet"; else cat "$sheet"; fi
+}
+
+case "${1:-}" in
+  ""|current|status) cmd_status ;;
+  list|ls)           cmd_list ;;
+  pick)              cmd_pick ;;
+  show)              shift; cmd_show "$@" ;;
+  preview|try)       shift; cmd_preview "$@" ;;
+  regen|reload)      cmd_regen ;;
+  next|cycle)        cmd_next ;;
+  commands|cheat|cheatsheet) cmd_commands ;;
+  -h|--help|help)
+    sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'
+    printf '\nFull cheat sheet: tmux theme commands\n' ;;
+  *)                 cmd_set "$1" ;;
+esac

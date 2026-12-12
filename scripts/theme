@@ -744,7 +744,8 @@ cmd_set() {
   local t
   for t in "$@"; do
     case "$t" in
-      tmux) die "tmux has no colours of its own -- it shows the terminal's. Use: theme $name ghostty" ;;
+      tmux) die "tmux has no colours of its own -- it shows the terminal's. Use: theme $name ghostty
+       (for tmux's LAYOUT -- CPU, RAM, git... -- use: tmux theme pick)" ;;
       all|everything) set -- ; break ;;
     esac
     is_tool "$t" || die "unknown tool '$t' (tools: $TOOLS)"

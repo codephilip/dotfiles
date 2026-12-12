@@ -307,6 +307,21 @@ theme() {
 }
 
 # -------------------------
+# tmux theme — status line styles (scripts/tmux-theme)
+#
+# tmux has no `theme` command, so `tmux theme ...` is free to route to
+# the style switcher; everything else goes to tmux untouched.
+# -------------------------
+tmux() {
+  if [[ ${1:-} == theme || ${1:-} == themes ]]; then
+    shift
+    command tmux-theme "$@"
+  else
+    command tmux "$@"
+  fi
+}
+
+# -------------------------
 # Docker / K8s helpers
 # -------------------------
 dkclean() {
