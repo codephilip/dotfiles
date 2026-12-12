@@ -234,10 +234,36 @@ Inside tmux, ++ctrl+a++ ++shift+s++ opens the same picker in a popup.
 | `cockpit` | two lines: windows on top, CPU, RAM, load, disk, battery, uptime, host and date below |
 | `hacker` | a terminal-green bar at the **top**: `>_ session :: CPU ▮▮▯▯▯ :: MEM` |
 | `zen` | only the window list, centred |
+| **DevOps** | |
+| `ops` | who and where: `user@host`, SSH session, OS, IP, VPN, and the active pane's SSH target |
+| `cloud` | kube `context:namespace`, AWS profile (region), gcloud project, Docker context, Terraform workspace |
+| `sre` | two lines: identity and contexts on top, machine health (CPU, RAM, load, disk, uptime) below |
+| `server` | for tmux running **on** a box: the host's name as a banner at the top, coloured by environment |
 
 Readings turn yellow, then red, as they climb. Battery disappears on a
 machine without one, and the git and kube chips disappear outside a repo or
 without a context.
+
+**Environment colours.** Hosts, kube contexts, AWS profiles and gcloud
+projects are coloured by what their names suggest: **red** for
+`prod`/`prd`/`live`, **yellow** for `staging`/`stg`/`uat`/`preprod`,
+**green** for `dev`/`test`/`local`/`sandbox`. The user turns red as `root`.
+
+**Which machine the bar describes.** The status line shows the machine
+**tmux runs on**. If you run tmux on your laptop and `ssh prod-web-1` in a
+pane, the bar still describes the laptop. That's why `ops` and `sre`
+show `→ prod-web-1` when the *active pane* is in an `ssh` or `mosh`
+session (found from the pane's processes, coloured by environment). When
+tmux runs on the server itself, everything describes the server, and the
+"ssh from …" badge says you reached it over SSH.
+
+The cloud chips read config files, never the CLIs or the network:
+`~/.kube/config` (or `$KUBECONFIG`), `~/.aws/config` with `$AWS_PROFILE`,
+gcloud's `active_config`, `~/.docker/config.json`, and the pane directory's
+`.terraform/environment`. They hide when the tool isn't set up, and Docker
+shows only when it isn't on its default context. One limit: `$AWS_PROFILE`
+is read from tmux's environment, not the pane's, so a profile exported in
+just one shell won't show.
 
 **Colours vs layout.** `theme` changes the colours and `tmux theme` changes
 the layout; any style works with any theme. Every style uses the terminal's
@@ -253,8 +279,10 @@ has no colours of its own to set.
     - `tmux/style` holds the active name (tracked, like `theme/current`).
       `tmux.conf` reads it at startup with `run-shell`; switching writes it
       and sources the style into the running server.
-    - The readings come from `tmux/bin/stat` (`stat cpu`, `stat mem --bar`,
-      `stat git <path>`…). Each is a few milliseconds of `ps`, `sysctl`,
+    - The readings come from `tmux/bin/stat`: system (`cpu mem memgb load
+      disk battery uptime`), machine (`user host os kernel ip vpn ssh`),
+      pane (`git tf remote`) and cloud (`k8s kns aws gcloud docker`), with
+      `--bar`, `--hot N`, `--env` and `--root` to shape them. Each is a few milliseconds of `ps`, `sysctl`,
       `vm_stat` or `/proc` — never `top -l` or `kubectl`, which are far too
       slow to run every few seconds. Linux is supported by the same script.
     - Icons are written as `\uXXXX` escapes, never literal glyphs, for the

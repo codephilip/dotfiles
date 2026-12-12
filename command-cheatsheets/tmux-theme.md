@@ -41,9 +41,26 @@ cockpit    two lines: windows on top, full readout below —
            CPU, RAM, load, disk, battery, uptime, host, date
 hacker     terminal-green bar at the TOP:  >_ session :: CPU ▮▮▯▯▯ :: MEM
 zen        nothing but the window list, centred
+
+DevOps
+ops        who and where: user@host, SSH, OS, IP, VPN, and the pane's ssh target
+cloud      kube context:namespace, AWS profile (region), gcloud, Docker, Terraform
+sre        two lines: identity + contexts on top, machine health below
+server     for tmux ON a box: host banner at the top, coloured by environment
 ```
 
-Readings turn yellow, then red, as they climb. Battery hides itself on
+Colours that mean something:
+
+```
+red        prod / prd / live in a host, context, profile or project name
+yellow     staging / stg / uat / preprod
+green      dev / test / local / sandbox
+red user   you are root
+-> target  the ACTIVE pane is ssh'd there (the bar describes the machine
+           tmux runs on, so this is how a remote pane shows)
+```
+
+Readings (CPU, RAM, disk) turn yellow, then red, as they climb. Battery hides itself on
 a machine without one; git and kube hide outside a repo / without a
 context.
 

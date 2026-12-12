@@ -100,7 +100,7 @@ make help            # every make target
 make verify          # health report for this machine; changes nothing
 make install         # re-run after a git pull (idempotent)
 
-tmux theme pick      # tmux status line styles: CPU, RAM, git, k8s…, live preview
+tmux theme pick      # tmux status line styles: CPU, RAM, user@host, k8s, AWS…, live preview
                      #   (tmux theme commands for the rest; C-a S inside tmux)
 
 git-commands         # terminal cheatsheets rendered with bat. Also:
