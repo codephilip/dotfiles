@@ -35,7 +35,7 @@
 # ---------------------------------------------------------
 # Themes
 #
-# All three palettes are defined at the bottom; `palette` just below
+# Every palette is defined at the bottom; `palette` just below
 # selects one. scripts/theme rewrites that single line into the generated
 # starship-current.toml, so this file is untouched by a theme switch.
 #
@@ -297,3 +297,14 @@ yellow = "#f9e2af"
 red = "#f38ba8"
 magenta = "#cba6f7"
 orange = "#fab387"
+
+[palettes.gruvbox]
+fg = "#ebdbb2"
+muted = "#928374"
+blue = "#83a598"
+cyan = "#8ec07c"
+green = "#b8bb26"
+yellow = "#fabd2f"
+red = "#fb4934"
+magenta = "#d3869b"
+orange = "#fe8019"
