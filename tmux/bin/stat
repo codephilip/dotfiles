@@ -4,16 +4,22 @@
 #
 #   stat <what> [template] [--bar] [--hot N]
 #
-#   what      cpu | mem | memgb | load | disk | battery | uptime
-#             | git <path> | k8s
+#   what      system:  cpu | mem | memgb | load | disk | battery | uptime
+#             machine: user | host | os | kernel | ip | vpn | ssh
+#             pane:    git <path> | tf <path> | remote <pane_tty>
+#             cloud:   k8s | kns | aws | gcloud | docker
 #   template  printf format for the value, e.g. ' cpu %s ' -- the
 #             output is EMPTY (template and all) when there is no
 #             value: no battery on a desktop, no repo, no k8s context.
 #             That is how a style hides a chip that does not apply.
 #   --bar     a 5-cell meter (▮▮▮▯▯) instead of the number; for the
 #             percentage readings (cpu, mem, disk, battery)
-#   --warn-prod  (k8s) colour the context red when its name contains
-#             "prod" -- worth noticing before you type kubectl
+#   --env     colour the value by the environment its name suggests:
+#             red for prod/prd/live, yellow for stag/stg/uat/preprod,
+#             green for dev/test/local. For hosts, contexts, profiles --
+#             worth noticing before you type kubectl or terraform apply.
+#             (--warn-prod is the older spelling, prod only.)
+#   --root    (user) red when the user is root
 #   --hot N   colour the value red at or above N percent (yellow from
 #             N-25), via tmux #[fg=...] codes, which tmux honours in
 #             #() output. Battery is the other way round: red at or
@@ -29,13 +35,15 @@ set -uo pipefail
 
 what=${1:-}; shift || true
 arg=""
-if [ "$what" = "git" ]; then arg=${1:-}; shift || true; fi
-template="%s"; bar=0; hot=0; warnprod=0
+case "$what" in git|tf|remote) arg=${1:-}; shift || true ;; esac
+template="%s"; bar=0; hot=0; envcol=0; root=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --bar) bar=1 ;;
     --hot) hot=${2:-0}; shift ;;
-    --warn-prod) warnprod=1 ;;
+    --env) envcol=1 ;;
+    --warn-prod) envcol=2 ;;
+    --root) root=1 ;;
     *) template=$1 ;;
   esac
   shift
@@ -139,6 +147,122 @@ k8s() {
   awk -F': *' '/^current-context:/ {gsub(/"/, "", $2); print $2; exit}' "$cfg"
 }
 
+# Namespace of the current kube context, "default" when it sets none.
+# A small YAML walk: find the contexts entry whose name is the current
+# context and take its namespace. Good enough for kubeconfigs as kubectl
+# writes them; anything exotic just shows "default".
+kns() {
+  local cfg=${KUBECONFIG:-$HOME/.kube/config} ctx
+  cfg=${cfg%%:*}
+  ctx=$(k8s); [ -n "$ctx" ] || return 0
+  awk -v want="$ctx" '
+    /^contexts:/ {inside = 1; next}
+    /^[a-z]/     {inside = 0}
+    inside && /^- / { if (name == want && ns != "") {print ns; found = 1; exit}; name = ""; ns = "" }
+    inside && /^[ -]+name:/      {v = $0; sub(/.*name:[ ]*/, "", v); gsub(/"/, "", v); name = v}
+    inside && /^[ -]+namespace:/ {v = $0; sub(/.*namespace:[ ]*/, "", v); gsub(/"/, "", v); ns = v}
+    END { if (!found) print (name == want && ns != "") ? ns : "default" }' "$cfg"
+}
+
+# The login name. (tmux's own #{client_user} is the client's; this is
+# whoever runs the tmux server, which is the one that matters on a box.)
+user_name() { id -un; }
+
+# "macOS 15.6" / "Ubuntu 24.04" -- the OS by name and version.
+os_name() {
+  if [ "$os" = Darwin ]; then
+    printf 'macOS %s' "$(sw_vers -productVersion | cut -d. -f1,2)"
+  elif [ -r /etc/os-release ]; then
+    . /etc/os-release; printf '%s %s' "${NAME%% *}" "${VERSION_ID:-}"
+  else
+    uname -s
+  fi
+}
+
+kernel() { uname -r | cut -d- -f1; }
+
+# The machine's address on the network it routes through (not the public
+# IP -- that would need a network call every few seconds).
+ip_addr() {
+  if [ "$os" = Darwin ]; then
+    local ifc; ifc=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
+    [ -n "$ifc" ] && ipconfig getifaddr "$ifc" 2>/dev/null
+  else
+    ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i+1); exit}}'
+  fi
+}
+
+# Name of a connected VPN, if any: macOS network services (Tailscale,
+# NordVPN, ...), or a tun/wg interface on Linux.
+vpn() {
+  if [ "$os" = Darwin ]; then
+    scutil --nc list 2>/dev/null | awk -F'"' '/\(Connected\)/ {print $2; exit}'
+  else
+    ip -o link show up 2>/dev/null | awk -F': ' '$2 ~ /^(tun|wg|tailscale)/ {print $2; exit}'
+  fi
+}
+
+# Is this machine being used over SSH? Shows the client's address. The
+# tmux server's environment carries SSH_CONNECTION when tmux was
+# started from an SSH login -- i.e. this status line describes a remote box.
+ssh_session() {
+  [ -n "${SSH_CONNECTION:-}" ] && printf '%s' "${SSH_CONNECTION%% *}"
+}
+
+# Where the PANE is ssh'd to: finds an ssh/mosh process on the pane's tty
+# and takes its destination. The status line describes the machine tmux
+# runs on; this is how it shows that one pane is actually on prod-web-1.
+remote() {
+  local tty=${arg#/dev/}
+  [ -n "$tty" ] || return 0
+  ps -t "$tty" -o args= 2>/dev/null | awk '
+    $1 ~ /(^|\/)(ssh|mosh)$/ {
+      # skip options, and the value of those that take one
+      for (i = 2; i <= NF; i++) {
+        if ($i ~ /^-[bcDEeFIiJLlmOoPpQRSWw]$/) { i++; continue }
+        if ($i ~ /^-/) continue
+        print $i; exit
+      }
+    }' | tail -1
+}
+
+# Terraform workspace of the pane's directory, when it has been init'd.
+tf() {
+  [ -n "$arg" ] && [ -d "$arg/.terraform" ] || return 0
+  if [ -r "$arg/.terraform/environment" ]; then cat "$arg/.terraform/environment"; else printf 'default'; fi
+}
+
+# AWS profile and region: from the environment, else the config's
+# default profile. Nothing when the AWS CLI was never set up.
+aws_ctx() {
+  local cfg=${AWS_CONFIG_FILE:-$HOME/.aws/config}
+  [ -n "${AWS_PROFILE:-}" ] || [ -r "$cfg" ] || return 0
+  local p=${AWS_PROFILE:-${AWS_DEFAULT_PROFILE:-default}} r=${AWS_REGION:-${AWS_DEFAULT_REGION:-}}
+  if [ -z "$r" ] && [ -r "$cfg" ]; then
+    local sect="profile $p"; [ "$p" = default ] && sect=default
+    r=$(awk -v s="[$sect]" '$0 == s {on = 1; next} /^\[/ {on = 0} on && /^region/ {sub(/.*= */, ""); print; exit}' "$cfg")
+  fi
+  printf '%s%s' "$p" "${r:+ ($r)}"
+}
+
+# Active gcloud project, read from its config files (gcloud itself takes
+# a second to start).
+gcloud_ctx() {
+  local dir=${CLOUDSDK_CONFIG:-$HOME/.config/gcloud} name
+  [ -r "$dir/active_config" ] || return 0
+  name=$(cat "$dir/active_config")
+  awk -F' *= *' '/^project/ {print $2; exit}' "$dir/configurations/config_$name" 2>/dev/null
+}
+
+# Docker context, only when it is not the default one -- the case worth
+# seeing (a remote engine).
+docker_ctx() {
+  local f="$HOME/.docker/config.json" c
+  [ -r "$f" ] || return 0
+  c=$(sed -n 's/.*"currentContext"[^"]*"\([^"]*\)".*/\1/p' "$f" | head -1)
+  [ -n "$c" ] && [ "$c" != default ] && printf '%s' "$c"
+}
+
 # --- dispatch --------------------------------------------
 case "$what" in
   cpu)     val=$(cpu) ;;
@@ -150,7 +274,20 @@ case "$what" in
   uptime)  val=$(uptime_short) ;;
   git)     val=$(git_branch) ;;
   k8s)     val=$(k8s) ;;
-  *) printf 'usage: stat cpu|mem|memgb|load|disk|battery|uptime|git <path>|k8s [template] [--bar] [--hot N]\n' >&2
+  kns)     val=$(kns) ;;
+  user)    val=$(user_name) ;;
+  host)    val=$(hostname -s) ;;
+  os)      val=$(os_name) ;;
+  kernel)  val=$(kernel) ;;
+  ip)      val=$(ip_addr) ;;
+  vpn)     val=$(vpn) ;;
+  ssh)     val=$(ssh_session) ;;
+  remote)  val=$(remote) ;;
+  tf)      val=$(tf) ;;
+  aws)     val=$(aws_ctx) ;;
+  gcloud)  val=$(gcloud_ctx) ;;
+  docker)  val=$(docker_ctx) ;;
+  *) sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//' >&2
      exit 2 ;;
 esac
 
@@ -179,7 +316,15 @@ if [ "$hot" -gt 0 ] && [ -n "$pct" ]; then
   fi
 fi
 
-if [ "$warnprod" = 1 ] && [[ "$val" == *prod* ]]; then colour="#[fg=red,bold]"; fi
+if [ "$envcol" -gt 0 ]; then
+  lc=$(printf '%s' "$val" | tr '[:upper:]' '[:lower:]')
+  case "$lc" in
+    *preprod*|*stag*|*stg*|*uat*) [ "$envcol" = 1 ] && colour="#[fg=yellow,bold]" ;;
+    *prod*|*prd*|*live*)          colour="#[fg=red,bold]" ;;
+    *dev*|*test*|*local*|*sandbox*) [ "$envcol" = 1 ] && colour="#[fg=green]" ;;
+  esac
+fi
+if [ "$root" = 1 ] && [ "$val" = root ]; then colour="#[fg=red,bold]"; fi
 
 if [ -n "$colour" ]; then
   # Colour only the value; #[fg=default] hands the rest back to the
