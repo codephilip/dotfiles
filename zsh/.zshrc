@@ -124,10 +124,15 @@ export K9S_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/k8s/k9s"
 export THEME_CONFIG="$HOME/.config/theme"
 
 _load_theme() {
-  local name=''
-  if [[ -r "$THEME_CONFIG/current" ]]; then
-    name=${"$(<"$THEME_CONFIG/current")"//[[:space:]]/}
-  fi
+  local name='' f
+  # current.shell is set by `theme <name> shell` to give fzf, bat and the
+  # autosuggestions a different theme from everything else.
+  for f in "$THEME_CONFIG/current.shell" "$THEME_CONFIG/current"; do
+    if [[ -r $f ]]; then
+      name=${"$(<"$f")"//[[:space:]]/}
+      [[ -n $name ]] && break
+    fi
+  done
   [[ -z $name ]] && name='tokyonight'
 
   local palette="$THEME_CONFIG/palettes/$name.sh"

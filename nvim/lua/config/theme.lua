@@ -71,7 +71,12 @@ M.themes = {
 }
 
 local function read_current()
-  local path = vim.fn.expand("~/.config/theme/current")
+  -- current.nvim is set by `theme <name> nvim`, to give the editor a
+  -- different theme from everything else; current is the shared one.
+  local path = vim.fn.expand("~/.config/theme/current.nvim")
+  if vim.fn.filereadable(path) == 0 then
+    path = vim.fn.expand("~/.config/theme/current")
+  end
   local fd = io.open(path, "r")
   if not fd then
     return FALLBACK

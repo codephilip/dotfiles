@@ -4,9 +4,12 @@
 #
 #   theme                 show the active theme
 #   theme list            list available themes
-#   theme pick            fuzzy-pick a theme, with a colour preview
+#   theme pick [tool]..   fuzzy-pick a theme, with a colour preview
 #   theme commands        the full cheat sheet (also: theme-commands)
-#   theme <name>          switch to <name>
+#   theme <name>          switch everything to <name>
+#   theme <name> <tool>.. switch only those tools, e.g. theme matrix nvim
+#                         tools: ghostty alacritty prompt shell nvim git k9s
+#   theme reset [tool]    put tools back on the shared theme
 #   theme next            cycle to the next theme
 #   theme regen           re-emit generated files without switching
 #   theme show [name]     print a palette as colour swatches
@@ -415,9 +418,9 @@ cmd_pick() {
     done | fzf --prompt='theme › ' --layout=reverse --height=~90% \
                --delimiter='\t' --tabstop=20 --ansi \
                --preview "'$0' show {1}" --preview-window=right,60%,border-left \
-               --header='enter: switch   esc: cancel'
+               --header="enter: switch ${*:-everything}   esc: cancel"
   ) || return 1
-  cmd_set "${choice%%$'\t'*}"
+  cmd_set "${choice%%$'\t'*}" "$@"
 }
 
 # Preview one of Ghostty's ~800 bundled themes without adding it here.
@@ -670,33 +673,128 @@ cmd_remove() {
   grep -q '^THEME_IMPORTED=' "$file" \
     || die "'$slug' is a hand-made theme, not one from theme add; delete theme/palettes/$slug.sh yourself if you mean it"
   [ "$slug" = "$(current_name)" ] && die "'$slug' is the active theme; switch away first"
+  local t
+  for t in $TOOLS; do
+    [ "$(tool_theme "$t")" = "$slug" ] && die "$t is on '$slug'; switch it away first (theme reset $t)"
+  done
   rm -f "$file"
   python3 "$CONFIG/scripts/gen-starship.py" >/dev/null || die "could not regenerate starship.toml"
   printf '\033[32m✓\033[0m removed %s\n' "$slug"
 }
 
+# --- Per-tool themes -------------------------------------
+# theme/current names the theme for everything. theme/current.<tool>,
+# written by `theme <name> <tool>...`, overrides it for one tool. These
+# are the tools that can be set on their own:
+#
+#   ghostty    the terminal (tmux follows it: it has no colours of its own)
+#   alacritty  the fallback terminal
+#   prompt     starship
+#   shell      fzf, bat, autosuggestions (zsh reads current.shell)
+#   nvim       the colorscheme (lua/config/theme.lua reads current.nvim)
+#   git        delta's diff colours
+#   k9s        its skin
+TOOLS="ghostty alacritty prompt shell nvim git k9s"
+
+is_tool() { case " $TOOLS " in *" $1 "*) return 0 ;; esac; return 1; }
+
+# The theme a tool is on: its override if there is a valid one, else the
+# shared theme.
+tool_theme() {
+  local f="$THEME_DIR/current.$1" name=""
+  [ -r "$f" ] && name=$(tr -d '[:space:]' < "$f")
+  if [ -n "$name" ] && [ -r "$PALETTE_DIR/$name.sh" ]; then
+    printf '%s' "$name"
+  else
+    current_name
+  fi
+}
+
+overrides() {
+  local t
+  for t in $TOOLS; do [ -r "$THEME_DIR/current.$t" ] && printf '%s\n' "$t"; done
+}
+
 cmd_regen() {
-  local name=${1:-$(current_name)}
-  load_palette "$name"
   rm -f "$TRY_FILE"
   ensure_bat_themes
-  gen_ghostty
-  gen_alacritty
-  gen_git
-  gen_starship
-  gen_k9s
+  # Each generator runs in a subshell with its own tool's palette loaded,
+  # so tools on different themes never share THEME_* values.
+  ( load_palette "$(tool_theme ghostty)";   gen_ghostty )   || exit 1
+  ( load_palette "$(tool_theme alacritty)"; gen_alacritty ) || exit 1
+  ( load_palette "$(tool_theme git)";       gen_git )       || exit 1
+  ( load_palette "$(tool_theme prompt)";    gen_starship )  || exit 1
+  ( load_palette "$(tool_theme k9s)";       gen_k9s )       || exit 1
+}
+
+# What to do after a switch, for the tools it touched.
+after_switch() {
+  local tools=" $* " hints=""
+  if [ "$tools" = "  " ] || [[ "$tools" == *" ghostty "* ]]; then hints+="$(ghostty_status)   "; fi
+  if [ "$tools" = "  " ] || [[ "$tools" == *" nvim "* ]]; then hints+="nvim: restart   "; fi
+  if [ "$tools" = "  " ] || [[ "$tools" == *" shell "* ]] || [[ "$tools" == *" prompt "* ]]; then
+    hints+="other shells: exec zsh"
+  fi
+  note "$hints"
 }
 
 cmd_set() {
-  local name=$1
-  [ -r "$PALETTE_DIR/$name.sh" ] || die "unknown theme '$name' (try: theme list)"
-
-  cmd_regen "$name"
+  local name=$1; shift
+  [ -r "$PALETTE_DIR/$name.sh" ] || die "unknown theme '$name' (see: theme list)"
+  local t
+  for t in "$@"; do
+    case "$t" in
+      tmux) die "tmux has no colours of its own -- it shows the terminal's. Use: theme $name ghostty" ;;
+      all|everything) set -- ; break ;;
+    esac
+    is_tool "$t" || die "unknown tool '$t' (tools: $TOOLS)"
+  done
+  local label; label=$(load_palette "$name"; printf '%s' "$THEME_LABEL")
   mkdir -p "$THEME_DIR"
-  printf '%s\n' "$name" > "$CURRENT_FILE"
 
-  printf '\033[32m✓\033[0m switched to \033[1m%s\033[0m\n' "$THEME_LABEL"
-  note "$(ghostty_status)   nvim: restart   other shells: exec zsh"
+  if [ $# -eq 0 ]; then
+    # Everything: the shared theme, and any per-tool overrides dropped.
+    printf '%s\n' "$name" > "$CURRENT_FILE"
+    for t in $TOOLS; do rm -f "$THEME_DIR/current.$t"; done
+    cmd_regen
+    printf '\033[32m✓\033[0m switched to \033[1m%s\033[0m\n' "$label"
+  else
+    for t in "$@"; do
+      if [ "$name" = "$(current_name)" ]; then
+        rm -f "$THEME_DIR/current.$t"       # same as the shared theme: no override needed
+      else
+        printf '%s\n' "$name" > "$THEME_DIR/current.$t"
+      fi
+    done
+    cmd_regen
+    printf '\033[32m✓\033[0m %s → \033[1m%s\033[0m  \033[2m(the rest stays on %s)\033[0m\n' \
+      "$(printf '%s' "$*" | sed 's/ /, /g')" "$label" "$(current_name)"
+  fi
+  after_switch "$@"
+}
+
+cmd_reset() {
+  local t
+  if [ $# -eq 0 ]; then
+    for t in $TOOLS; do rm -f "$THEME_DIR/current.$t"; done
+  else
+    for t in "$@"; do is_tool "$t" || die "unknown tool '$t' (tools: $TOOLS)"; rm -f "$THEME_DIR/current.$t"; done
+  fi
+  cmd_regen
+  printf '\033[32m✓\033[0m %s back on %s\n' "${*:-every tool}" "$(current_name)"
+  after_switch "$@"
+}
+
+cmd_status() {
+  current_name
+  if [ -r "$TRY_FILE" ]; then
+    printf '  \033[2m(Ghostty previewing: %s)\033[0m' "$(cat "$TRY_FILE")"
+  fi
+  printf '\n'
+  local t
+  for t in $(overrides); do
+    printf '  \033[2m%-9s →\033[0m %s\n' "$t" "$(tool_theme "$t")"
+  done
 }
 
 cmd_next() {
@@ -720,13 +818,9 @@ cmd_next() {
 # --- Dispatch --------------------------------------------
 
 case "${1:-}" in
-  ""|current)  current_name
-               if [ -r "$TRY_FILE" ]; then
-                 printf '  \033[2m(Ghostty previewing: %s)\033[0m' "$(cat "$TRY_FILE")"
-               fi
-               printf '\n' ;;
+  ""|current|status) cmd_status ;;
   list|ls)     cmd_list ;;
-  pick)        cmd_pick ;;
+  pick)        shift; cmd_pick "$@" ;;
   commands|cheat|cheatsheet)
                sheet="$CONFIG/command-cheatsheets/theme.md"
                if command -v bat >/dev/null; then bat --style=plain --paging=never "$sheet"
@@ -737,10 +831,11 @@ case "${1:-}" in
   add|import)  shift; cmd_add "$@" ;;
   remove|rm)   shift; cmd_remove "$@" ;;
   regen)       cmd_regen; note "regenerated for $(current_name)   $(ghostty_status)" ;;
+  reset)       shift; cmd_reset "$@" ;;
   next|cycle)  cmd_next ;;
   -h|--help|help)
-    sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
     printf '\nFull cheat sheet: theme commands   Docs: docs/theming.md\n'
     ;;
-  *)           cmd_set "$1" ;;
+  *)           cmd_set "$@" ;;
 esac
