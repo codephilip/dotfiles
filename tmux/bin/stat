@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# =========================================================
+# stat — one system reading, for the tmux status line
+#
+#   stat <what> [template] [--bar] [--hot N]
+#
+#   what      cpu | mem | memgb | load | disk | battery | uptime
+#             | git <path> | k8s
+#   template  printf format for the value, e.g. ' cpu %s ' -- the
+#             output is EMPTY (template and all) when there is no
+#             value: no battery on a desktop, no repo, no k8s context.
+#             That is how a style hides a chip that does not apply.
+#   --bar     a 5-cell meter (▮▮▮▯▯) instead of the number; for the
+#             percentage readings (cpu, mem, disk, battery)
+#   --warn-prod  (k8s) colour the context red when its name contains
+#             "prod" -- worth noticing before you type kubectl
+#   --hot N   colour the value red at or above N percent (yellow from
+#             N-25), via tmux #[fg=...] codes, which tmux honours in
+#             #() output. Battery is the other way round: red at or
+#             BELOW 100-N.
+#
+# Called from the styles in ../styles/ as #(~/.config/tmux/bin/stat ...).
+# tmux runs #() jobs in the background and re-runs them every
+# status-interval, so each reading must be cheap: no `top -l` (one
+# second), no kubectl (reads the cluster). Everything here is a few
+# milliseconds of ps / sysctl / proc reads.
+# =========================================================
+set -uo pipefail
+
+what=${1:-}; shift || true
+arg=""
+if [ "$what" = "git" ]; then arg=${1:-}; shift || true; fi
+template="%s"; bar=0; hot=0; warnprod=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --bar) bar=1 ;;
+    --hot) hot=${2:-0}; shift ;;
+    --warn-prod) warnprod=1 ;;
+    *) template=$1 ;;
+  esac
+  shift
+done
+
+os=$(uname -s)
+
+# --- readings: each prints a value, or nothing -----------
+
+# Percent of all cores busy.
+cpu() {
+  if [ "$os" = Darwin ]; then
+    # ps' %cpu is per core and decays, which smooths spikes -- good for a
+    # status line. Summed and divided by the core count.
+    local n; n=$(sysctl -n hw.ncpu)
+    ps -A -o %cpu= | awk -v n="$n" '{s += $1} END {printf "%d", s / n + 0.5}'
+  else
+    # /proc/stat is cumulative, so remember the last sample and report
+    # the difference -- the busy share since the previous call.
+    local cache="${XDG_RUNTIME_DIR:-/tmp}/tmux-stat-cpu.$UID" prev cur
+    cur=$(awk '/^cpu /{print $2+$3+$4+$7+$8, $5+$6}' /proc/stat)
+    prev=$(cat "$cache" 2>/dev/null || echo "$cur")
+    printf '%s\n' "$cur" > "$cache"
+    awk -v c="$cur" -v p="$prev" 'BEGIN {
+      split(c, a); split(p, b)
+      busy = a[1] - b[1]; idle = a[2] - b[2]
+      printf "%d", (busy + idle) > 0 ? busy * 100 / (busy + idle) + 0.5 : 0 }'
+  fi
+}
+
+# Memory in use: "61" (percent) or, for memgb, "9.8G/16G".
+mem_raw() {     # prints: used_bytes total_bytes
+  if [ "$os" = Darwin ]; then
+    # Activity Monitor's "Memory Used" = app (active) + wired + compressed.
+    local total; total=$(sysctl -n hw.memsize)
+    vm_stat | awk -v t="$total" '
+      /page size of/ {ps = $8}
+      /Pages active/ {a = $3} /Pages wired down/ {w = $4}
+      /occupied by compressor/ {c = $5}
+      END {printf "%d %d", (a + w + c) * ps, t}'
+  else
+    awk '/^MemTotal/ {t = $2} /^MemAvailable/ {a = $2}
+         END {printf "%d %d", (t - a) * 1024, t * 1024}' /proc/meminfo
+  fi
+}
+mem()   { mem_raw | awk '{printf "%d", $1 * 100 / $2 + 0.5}'; }
+memgb() { mem_raw | awk '{printf "%.1fG/%.0fG", $1 / 1073741824, $2 / 1073741824}'; }
+
+# 1-minute load average.
+load() {
+  if [ "$os" = Darwin ]; then sysctl -n vm.loadavg | awk '{print $2}'
+  else cut -d' ' -f1 /proc/loadavg; fi
+}
+
+# Percent used of the root volume (on macOS the data volume, which is
+# where the space actually goes).
+disk() {
+  local vol=/
+  [ "$os" = Darwin ] && [ -d /System/Volumes/Data ] && vol=/System/Volumes/Data
+  df -P "$vol" | awk 'NR == 2 {sub(/%/, "", $5); print $5}'
+}
+
+# Battery percent; nothing on a machine without one.
+battery() {
+  if [ "$os" = Darwin ]; then
+    pmset -g batt 2>/dev/null | grep -Eo '[0-9]+%' | head -1 | tr -d '%'
+  else
+    local b; for b in /sys/class/power_supply/BAT*/capacity; do
+      [ -r "$b" ] && { cat "$b"; return; }
+    done
+  fi
+}
+
+# Time since boot: "3d" / "5h" / "42m".
+uptime_short() {
+  local boot now secs
+  if [ "$os" = Darwin ]; then
+    boot=$(sysctl -n kern.boottime | awk -F'[ ,]+' '{print $4}')
+    now=$(date +%s); secs=$(( now - boot ))
+  else
+    secs=$(cut -d. -f1 /proc/uptime)
+  fi
+  if   [ "$secs" -ge 86400 ]; then printf '%dd' $(( secs / 86400 ))
+  elif [ "$secs" -ge 3600 ];  then printf '%dh' $(( secs / 3600 ))
+  else printf '%dm' $(( secs / 60 )); fi
+}
+
+# Branch of the repo the pane is in.
+git_branch() {
+  [ -n "$arg" ] && [ -d "$arg" ] || return 0
+  git -C "$arg" symbolic-ref --short -q HEAD 2>/dev/null \
+    || git -C "$arg" rev-parse --short -q HEAD 2>/dev/null
+}
+
+# Current kube context, read straight from the kubeconfig: kubectl
+# itself is far too slow to run every few seconds.
+k8s() {
+  local cfg=${KUBECONFIG:-$HOME/.kube/config}
+  cfg=${cfg%%:*}
+  [ -r "$cfg" ] || return 0
+  awk -F': *' '/^current-context:/ {gsub(/"/, "", $2); print $2; exit}' "$cfg"
+}
+
+# --- dispatch --------------------------------------------
+case "$what" in
+  cpu)     val=$(cpu) ;;
+  mem)     val=$(mem) ;;
+  memgb)   val=$(memgb) ;;
+  load)    val=$(load) ;;
+  disk)    val=$(disk) ;;
+  battery) val=$(battery) ;;
+  uptime)  val=$(uptime_short) ;;
+  git)     val=$(git_branch) ;;
+  k8s)     val=$(k8s) ;;
+  *) printf 'usage: stat cpu|mem|memgb|load|disk|battery|uptime|git <path>|k8s [template] [--bar] [--hot N]\n' >&2
+     exit 2 ;;
+esac
+
+[ -n "$val" ] || exit 0
+
+pct=""
+case "$what" in cpu|mem|disk|battery) pct=$val ;; esac
+
+shown=$val
+if [ "$bar" = 1 ] && [ -n "$pct" ]; then
+  filled=$(( (pct + 10) / 20 )); [ $filled -gt 5 ] && filled=5
+  shown=""
+  for i in 1 2 3 4 5; do
+    if [ $i -le $filled ]; then shown+="▮"; else shown+="▯"; fi
+  done
+elif [ -n "$pct" ]; then
+  shown="$val%"
+fi
+
+colour=""
+if [ "$hot" -gt 0 ] && [ -n "$pct" ]; then
+  level=$pct
+  [ "$what" = battery ] && level=$(( 100 - pct ))
+  if   [ "$level" -ge "$hot" ];          then colour="#[fg=red]"
+  elif [ "$level" -ge $(( hot - 25 )) ]; then colour="#[fg=yellow]"
+  fi
+fi
+
+if [ "$warnprod" = 1 ] && [[ "$val" == *prod* ]]; then colour="#[fg=red,bold]"; fi
+
+if [ -n "$colour" ]; then
+  # Colour only the value; #[fg=default] hands the rest back to the
+  # style's own colour.
+  printf "$template" "$colour$shown#[fg=default,nobold]"
+else
+  printf "$template" "$shown"
+fi
