@@ -238,6 +238,7 @@ alias tmux-commands='bat ~/.config/command-cheatsheets/tmux.md'
 alias zsh-commands='bat ~/.config/command-cheatsheets/zsh.md'
 alias nvim-commands='bat ~/.config/command-cheatsheets/nvim.md'
 alias vim-commands='bat ~/.config/command-cheatsheets/vim.md'
+alias theme-commands='bat ~/.config/command-cheatsheets/theme.md'
 
 # =========================================================
 # Functions

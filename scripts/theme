@@ -501,6 +501,7 @@ case "${1:-}" in
   next|cycle)  cmd_next ;;
   -h|--help|help)
     sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'
+    printf '\nFull cheat sheet: theme-commands   Docs: docs/theming.md\n'
     ;;
   *)           cmd_set "$1" ;;
 esac
