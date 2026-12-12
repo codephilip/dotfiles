@@ -1,51 +1,93 @@
 # theme — Command Cheatsheet
 
-One command recolours Ghostty, Neovim, the prompt, fzf, bat, delta and k9s.
+One command recolours the terminal, editor and shell tools together —
+or just the ones you name.
 
-## The one to remember
-
-```
-theme pick       fuzzy picker with a live colour preview — enter switches
-```
-
-## Everyday
+## Start here
 
 ```
-theme            which theme is active
-theme list       every theme, with a one-line description
-theme <name>     switch straight to one      e.g.  theme matrix
-theme next       cycle to the next theme
-theme show       swatches of the active theme
-theme show <n>   swatches of any theme, without switching
+theme pick                      choose from a list with a live preview, Enter to switch
+theme                           what is active (and any tool on its own theme)
+theme commands                  this sheet
+```
+
+## Switch everything
+
+```
+theme matrix                    every tool → matrix
+theme next                      cycle to the next theme
+theme list                      every theme, with a one-line description
+theme show synthwave            a theme's colours, without switching
+```
+
+## Switch only some tools
+
+```
+theme matrix nvim               only Neovim → matrix
+theme synthwave ghostty         only the terminal
+theme oxocarbon ghostty nvim    any combination
+theme pick nvim                 the picker, for one tool
+theme reset nvim                put Neovim back on the shared theme
+theme reset                     put every tool back
+theme matrix                    (a plain switch also clears every override)
+```
+
+Tools you can name:
+
+```
+ghostty     the terminal — tmux follows it, it has no colours of its own
+alacritty   the fallback terminal
+prompt      the starship prompt
+shell       fzf, bat, the grey autosuggestions
+nvim        the Neovim colorscheme
+git         git diff colours (delta)
+k9s         the Kubernetes TUI
 ```
 
 ## After switching
 
 ```
-Ghostty          reloads by itself (⌘⇧, if it ever doesn't)
-Neovim           restart it
-other shells     exec zsh     (the shell you switched in restarts itself)
+Ghostty       reloads by itself (⌘⇧, if it ever doesn't)
+Neovim        restart it
+other shells  exec zsh        (the shell you switched in restarts itself)
 ```
 
-## More themes — Ghostty's ~800, and Neovim-only
+## More themes: Ghostty's ~800
 
 ```
 theme find kanagawa             search them by name, with colour swatches
 theme find                      ...or list all ~800
-theme try                       browse every Ghostty built-in (Ghostty's own browser)
-theme try "Outrun Electric"     preview one: Ghostty + prompt only
-theme regen                     end the preview, back to your theme
+theme try                       browse them all — Ghostty's own live browser
+theme try "Kanagawa Wave"       preview one: Ghostty + prompt ONLY
+theme regen                     end the preview
 
-theme add "Dracula"             keep one as a full theme, Neovim included
-theme dracula                   ...then switch to it like any other
+theme add "Kanagawa Wave"       keep it as a full theme  → kanagawa-wave
+theme kanagawa-wave             ...then use it like any other (Neovim too)
 theme add "Builtin Dark" dark   choose the short name yourself
-theme remove dracula            delete one you added
-
-Space u C   (in Neovim)         any installed colorscheme, this session only
+theme remove kanagawa-wave      delete one you added
 ```
 
-Where to look: `theme try` is the best preview (live, full screen).
+What each one changes:
+
+```
+                    try "Name"      add "Name" + theme <name>
+Ghostty             yes             yes
+prompt              yes             yes
+Neovim              no              yes (restart nvim)
+fzf, bat, git, k9s  no              yes
+undo with           theme regen     theme <other> / theme remove <name>
+```
+
+Where to look: `theme try` is the best preview (live, full screen, your font).
 On the web: iterm2colorschemes.com — Ghostty's themes come from there.
+
+## Neovim only, this session
+
+```
+Space u C       pick any installed colorscheme (~50); gone on restart
+```
+
+For a lasting Neovim-only change, use `theme <name> nvim` instead.
 
 ## The themes
 
@@ -66,12 +108,16 @@ Everyday
   catppuccin-mocha  warm, soft, low-contrast
   gruvbox           warm retro amber and olive on charcoal
   solarized-osaka   deep teal-black, Solarized accents
+
++ any you added with theme add   (theme list shows them all)
 ```
 
 ## If something looks wrong
 
 ```
-theme regen      re-write every generated config for the active theme
-theme help       this list, short form
-theme commands   this cheat sheet (same as theme-commands)
+theme regen         rewrite every generated config for the active theme(s)
+THEME_NO_RELOAD=1   stop theme from reloading Ghostty
+theme help          the short command list
 ```
+
+Docs: ~/.config/docs/theming.md

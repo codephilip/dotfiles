@@ -26,9 +26,11 @@ Know the name already? `theme matrix` switches straight to it.
 | Command | What it does |
 | --- | --- |
 | **`theme pick`** | **choose a theme from a list with a live preview** |
-| `theme <name>` | switch straight to a theme, e.g. `theme synthwave` |
+| `theme <name>` | switch everything to a theme, e.g. `theme synthwave` |
+| `theme <name> <tool>…` | switch only those tools, e.g. `theme matrix nvim` — [see below](#switching-only-some-tools) |
+| `theme reset [tool]` | put one tool, or all of them, back on the shared theme |
 | `theme next` | cycle to the next theme |
-| `theme` | show which theme is active |
+| `theme` | show which theme is active, and any tool on its own theme |
 | `theme list` | every theme with a one-line description |
 | `theme show [name]` | colour swatches for a theme, without switching |
 | `theme find [word]` | search Ghostty's ~800 built-ins by name, with colour swatches |
@@ -39,6 +41,42 @@ Know the name already? `theme matrix` switches straight to it.
 | ++space++ ++u++ ++shift+c++ in Neovim | pick any installed Neovim colorscheme, this session only |
 | `theme regen` | end a `try` preview, or repair the generated configs |
 | `theme commands` | the cheat sheet, in the terminal (`theme-commands` works too) |
+
+## Switching only some tools
+
+Name the tools after the theme, and only those change:
+
+```console
+$ theme matrix nvim               # Neovim → matrix, everything else stays
+$ theme synthwave ghostty         # just the terminal
+$ theme oxocarbon ghostty nvim    # any combination
+$ theme pick nvim                 # the picker, for one tool
+$ theme                           # shows the overrides
+matrix
+  ghostty   → oxocarbon
+  nvim      → oxocarbon
+$ theme reset nvim                # Neovim back on the shared theme
+$ theme reset                     # every tool back
+```
+
+A plain `theme <name>` switches everything and clears every override.
+
+| Tool | What it covers |
+| --- | --- |
+| `ghostty` | the terminal: background, text and its 16 colours |
+| `alacritty` | the fallback terminal |
+| `prompt` | the starship prompt |
+| `shell` | fzf, bat, the grey autosuggestions |
+| `nvim` | the Neovim colorscheme and statusline |
+| `git` | `git diff` colours (delta) |
+| `k9s` | the Kubernetes TUI |
+
+**tmux is not on the list on purpose:** its status line uses the terminal's
+own colours, so it always matches Ghostty. To change tmux, change `ghostty`
+(see [Why tmux is not wired in](#why-tmux-is-not-wired-in)). `theme matrix tmux`
+says so rather than doing nothing.
+
+Each override is a file, `theme/current.<tool>`, next to `theme/current`.
 
 ## The themes
 
@@ -78,6 +116,21 @@ should change:
 | to keep one, everywhere | `theme add "Dracula"`, then `theme dracula` | **everything**, Neovim included |
 | to get rid of one you added | `theme remove dracula` | |
 | a different scheme in the editor only | ++space++ ++u++ ++shift+c++ in Neovim | **this Neovim session only** |
+
+### `try` vs `add`: what changes
+
+| | `theme try "Name"` | `theme add "Name"`, then `theme <name>` |
+| --- | --- | --- |
+| Ghostty | ✅ | ✅ |
+| prompt | ✅ follows Ghostty's colours | ✅ |
+| Neovim | ❌ stays on your theme | ✅ after a restart |
+| fzf, bat, git diff, k9s | ❌ | ✅ |
+| undo | `theme regen` | `theme <other>`, or `theme remove <name>` |
+
+`try` only tells Ghostty "use your built-in X", which it can do for any of
+its ~800 instantly. Neovim and the rest need a colours file, which is what
+`add` makes. An added theme also works per tool: `theme add "Dracula"`, then
+`theme dracula nvim`.
 
 ### Where to look
 

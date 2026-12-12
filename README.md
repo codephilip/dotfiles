@@ -115,6 +115,10 @@ theme <name>                # switch directly, e.g. theme matrix
 theme next                  # cycle to the next theme
 theme list                  # every theme, active one marked
 theme commands              # the full cheat sheet
+
+theme matrix nvim           # switch ONLY some tools: ghostty alacritty prompt
+theme synthwave ghostty     #   shell nvim git k9s (tmux follows ghostty)
+theme reset                 # put every tool back on the shared theme
 ```
 
 **More themes.** There are three ways to go beyond the built-in list,
@@ -126,6 +130,7 @@ depending on how much you want to change:
 | look through them with a live preview | `theme try` | nothing — opens Ghostty's browser |
 | try one of them for now | `theme try "Outrun Electric"` | Ghostty + prompt only; `theme regen` undoes it |
 | keep one, everywhere | `theme add "Dracula"` then `theme dracula` | everything, Neovim included (built from the same colours) |
+| keep one, for some tools | `theme add "Dracula"` then `theme dracula nvim` | only the tools you name |
 | drop one you added | `theme remove dracula` | |
 | a different Neovim scheme, editor only | `Space u C` inside Neovim | this Neovim session only |
 
