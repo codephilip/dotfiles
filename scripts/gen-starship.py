@@ -135,6 +135,9 @@ HEADER = '''# =========================================================
 #
 # scan_timeout and command_timeout bound the damage on a slow or network
 # filesystem, where those stats are what would hang the prompt.
+# command_timeout is 3000, not 500: `node --version` runs in ~40ms, but the
+# first launch after a Homebrew upgrade waits ~3s on macOS's check of the
+# new binary, and 500 turned that one-off into a warning on cd.
 # =========================================================
 
 "$schema" = 'https://starship.rs/config-schema.json'
@@ -142,7 +145,7 @@ HEADER = '''# =========================================================
 palette = 'tokyonight'
 add_newline = true
 scan_timeout = 30
-command_timeout = 500
+command_timeout = 3000
 
 # Two lines: content, then the prompt character alone. The typing line
 # stays clear no matter how many chips the directory earns.
