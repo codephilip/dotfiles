@@ -120,7 +120,7 @@ theme list                  # every theme, active one marked
 theme commands              # the full cheat sheet
 
 theme matrix nvim           # switch ONLY some tools: ghostty alacritty prompt
-theme synthwave ghostty     #   shell nvim git k9s (tmux follows ghostty)
+theme synthwave tmux        #   shell nvim git k9s tmux
 theme reset                 # put every tool back on the shared theme
 ```
 

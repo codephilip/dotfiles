@@ -81,7 +81,9 @@ context.
 ## How it fits with `theme`
 
 ```
-theme matrix             changes the COLOURS (tmux follows Ghostty)
+theme matrix             changes the COLOURS of everything, tmux included
+theme matrix tmux        changes only tmux's colours
+theme reset tmux         tmux back on the shared theme
 tmux theme hacker        changes the LAYOUT and what is shown
 ```
 

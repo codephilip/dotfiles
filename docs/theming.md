@@ -70,13 +70,12 @@ A plain `theme <name>` switches everything and clears every override.
 | `nvim` | the Neovim colorscheme and statusline |
 | `git` | `git diff` colours (delta) |
 | `k9s` | the Kubernetes TUI |
+| `tmux` | the status line, pane borders, messages and copy-mode highlight |
 
-**tmux is not on the list on purpose:** its status line uses the terminal's
-own colours, so it always matches Ghostty. To change tmux's colours, change
-`ghostty` (see [Why tmux is not wired in](#why-tmux-is-not-wired-in)). To
-change its **layout** — what the status line shows, CPU, RAM, git and so on
-— use `tmux theme pick`: see [tmux status line styles](tmux.md#status-line-styles). `theme matrix tmux`
-says so rather than doing nothing.
+`theme matrix tmux` changes tmux's **colours**. To change its **layout** —
+what the status line shows: CPU, RAM, git, k8s and so on — use
+`tmux theme pick`: see [tmux status line styles](tmux.md#status-line-styles).
+Any layout works with any theme.
 
 Each override is a file, `theme/current.<tool>`, next to `theme/current`.
 
@@ -332,18 +331,28 @@ back.
 `git_branch`. The toolchain chips are under 1ms each, so trimming them
 buys nothing — git state is simply what a prompt like this costs.
 
-### Why tmux is not wired in
+### How tmux gets its colours
 
-Deliberately. The status line is two greys — `colour243` and `colour252` —
-on `bg=default`, and that is worth keeping:
+`theme` writes `tmux/theme.conf` (generated, gitignored): one tmux user
+option per colour **role**, with the palette's hex value —
+`@thm_fg`, `@thm_muted` (the palette's grey), `@thm_dim`, `@thm_border`,
+`@thm_accent`, and `@thm_red` … `@thm_white`. The styles never name a colour;
+they say `#[fg=#{@thm_muted}]`, and tmux expands that every time it draws.
+So sourcing a new `theme.conf` into the running server, which `theme` does
+on every switch, recolours whichever style is active, including the
+red, yellow and green warnings `tmux/bin/stat` prints.
 
-1. They are palette **indices**, not hex, so they already follow whatever
-   theme the terminal is on, for free.
-2. `bg=default` means the status line inherits the terminal background
-   instead of painting its own, which is what keeps the blur visible
-   behind it.
+Two things stay as before:
 
-Adding per-theme colours to `tmux.conf` would break both.
+- Backgrounds are `default` everywhere, so the status line inherits the
+  terminal background and Ghostty's blur stays visible.
+- If `theme.conf` is missing, `styles/_base.conf` falls back to the old
+  xterm greys (`colour243`, `colour252`) and ANSI names. `theme regen`
+  writes it again.
+
+Before this, tmux used the xterm 256-colour greys. Those are fixed values
+that ignored the theme, which is why the status line looked the same grey
+on every theme.
 
 ## Adding a theme
 

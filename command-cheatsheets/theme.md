@@ -35,8 +35,9 @@ theme matrix                    (a plain switch also clears every override)
 Tools you can name:
 
 ```
-ghostty     the terminal — tmux follows it, it has no colours of its own
-            (tmux LAYOUT — CPU, RAM, git…: tmux theme pick / tmux theme commands)
+ghostty     the terminal
+tmux        the status line, pane borders and messages (its COLOURS;
+            for its LAYOUT — CPU, RAM, git…: tmux theme pick / tmux theme commands)
 alacritty   the fallback terminal
 prompt      the starship prompt
 shell       fzf, bat, the grey autosuggestions

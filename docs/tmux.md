@@ -281,10 +281,12 @@ is read from tmux's environment, not the pane's, so a profile exported in
 just one shell won't show.
 
 **Colours vs layout.** `theme` changes the colours and `tmux theme` changes
-the layout; any style works with any theme. Every style uses the terminal's
-ANSI colours on a `default` background, so it takes its colours from Ghostty
-and keeps the blur visible. That is why `theme <name> tmux` is refused: tmux
-has no colours of its own to set.
+the layout; any style works with any theme. The colours are the same palette
+Ghostty, starship and Neovim use, as exact hex values: `theme <name>`
+recolours a running tmux at once, and `theme <name> tmux` gives tmux a theme
+of its own. Backgrounds stay `default`, so Ghostty's blur shows through.
+Styles name colours by role (`#{@thm_muted}`, `#{@thm_red}`…); see
+[How tmux gets its colours](theming.md#how-tmux-gets-its-colours).
 
 ??? info "How it works"
     - `tmux/styles/<name>.conf` are plain tmux config files. Each sources
