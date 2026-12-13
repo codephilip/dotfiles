@@ -86,3 +86,4 @@ zsh/.zcompdump*
 herdr/*
 !herdr/config.toml
 !herdr/claude-model.sh
+!herdr/done.mp3
