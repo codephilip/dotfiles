@@ -234,14 +234,14 @@ alias nvimrc='nvim ~/.config/nvim/init.lua'
 [ -f ~/.config/git/aliases.sh ] && source ~/.config/git/aliases.sh
 
 # -------------------------
-# Command cheatsheets (bat)
+# Command cheatsheets
 # -------------------------
-alias git-commands='bat ~/.config/command-cheatsheets/git.md'
-alias k8s-commands='bat ~/.config/command-cheatsheets/k8s.md'
+# git-, kube-, tmux-, nvim- and herdr-commands are scripts in ~/.config/scripts
+# that read the live config (add --full for the long notes below); no alias here,
+# because an alias would shadow them.
+alias k8s-commands='kube-commands'
 alias docker-commands='bat ~/.config/command-cheatsheets/docker.md'
-alias tmux-commands='bat ~/.config/command-cheatsheets/tmux.md'
 alias zsh-commands='bat ~/.config/command-cheatsheets/zsh.md'
-alias nvim-commands='bat ~/.config/command-cheatsheets/nvim.md'
 alias vim-commands='bat ~/.config/command-cheatsheets/vim.md'
 alias theme-commands='bat ~/.config/command-cheatsheets/theme.md'
 
