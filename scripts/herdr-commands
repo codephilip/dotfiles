@@ -32,10 +32,14 @@ fi
     awk '
       /^\[keys\]/       { inkeys = 1; next }
       inkeys && /^\[/   { exit }
-      inkeys && match($0, /^ *[a-z_]+ *= *"[^"]*"/) {
+      # TOML basic "..." or literal '\''...'\'' strings ('\''prefix+"'\'' needs the latter)
+      inkeys && match($0, /^ *[a-z_]+ *= *["\047]/) {
         line = $0; sub(/^ */, "", line)
         name = line; sub(/ *=.*/, "", name)
-        val = line;  sub(/^[^"]*"/, "", val); sub(/".*/, "", val)
+        val = line;  sub(/^[^=]*= */, "", val)
+        q = substr(val, 1, 1); val = substr(val, 2)
+        val = substr(val, 1, index(val, q) - 1)
+        if (q == "\"") gsub(/\\"/, "\"", val)
         print "U\t" name "\t" val
       }' "$config"
   fi
