@@ -418,20 +418,20 @@ colour=""
 if [ "$hot" -gt 0 ] && [ -n "$pct" ]; then
   level=$pct
   [ "$what" = battery ] && level=$(( 100 - pct ))
-  if   [ "$level" -ge "$hot" ];          then colour="#[fg=red]"
-  elif [ "$level" -ge $(( hot - 25 )) ]; then colour="#[fg=yellow]"
+  if   [ "$level" -ge "$hot" ];          then colour="#[fg=#{@thm_red}]"
+  elif [ "$level" -ge $(( hot - 25 )) ]; then colour="#[fg=#{@thm_yellow}]"
   fi
 fi
 
 if [ "$envcol" -gt 0 ]; then
   lc=$(printf '%s' "$val" | tr '[:upper:]' '[:lower:]')
   case "$lc" in
-    *preprod*|*stag*|*stg*|*uat*) [ "$envcol" = 1 ] && colour="#[fg=yellow,bold]" ;;
-    *prod*|*prd*|*live*)          colour="#[fg=red,bold]" ;;
-    *dev*|*test*|*local*|*sandbox*) [ "$envcol" = 1 ] && colour="#[fg=green]" ;;
+    *preprod*|*stag*|*stg*|*uat*) [ "$envcol" = 1 ] && colour="#[fg=#{@thm_yellow},bold]" ;;
+    *prod*|*prd*|*live*)          colour="#[fg=#{@thm_red},bold]" ;;
+    *dev*|*test*|*local*|*sandbox*) [ "$envcol" = 1 ] && colour="#[fg=#{@thm_green}]" ;;
   esac
 fi
-if [ "$root" = 1 ] && [ "$val" = root ]; then colour="#[fg=red,bold]"; fi
+if [ "$root" = 1 ] && [ "$val" = root ]; then colour="#[fg=#{@thm_red},bold]"; fi
 
 if [ -n "$colour" ]; then
   # Colour only the value; #[fg=default] hands the rest back to the
