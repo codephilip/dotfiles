@@ -368,7 +368,10 @@ herdr has a dozen built-in themes but no `include`, so `theme` rewrites the
 `[theme]` and `[theme.custom]` tables **inside** `herdr/config.toml` and
 leaves every other setting in that file alone. It uses herdr's `terminal`
 base theme with all 19 colour tokens set from the palette, with the same
-prompt colours tmux uses (`accent` is the prompt's blue). `panel_bg` and
+prompt colours tmux uses. `accent`, which colours the active tab and
+highlights, is the theme's signature colour (the prompt's git-branch
+colour), not its blue: most themes' blues are nearly the same periwinkle,
+so a blue accent hardly changed between themes. `panel_bg` and
 `sidebar_bg` are `reset`, so Ghostty's blur shows through. The result is
 checked with `herdr config check` before it's written, and a running herdr
 picks it up through `herdr server reload-config`.

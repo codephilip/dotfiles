@@ -287,8 +287,13 @@ gen_herdr() {
   # Base theme "terminal" (the terminal's own colours) with every colour
   # token overridden from the palette. panel_bg/sidebar_bg "reset" keep
   # the terminal background -- Ghostty's blur -- like tmux's bg=default.
-  # The accent is the prompt's blue: one blue across the tools.
-  tmp=$(mktemp)
+  # The accent (active tab, highlights) is the theme's signature colour --
+  # the prompt's git-branch colour. Not blue: nearly every theme's blue is
+  # the same periwinkle, so a blue accent barely moved between themes.
+  # The candidate lives NEXT TO config.toml, not in /tmp: herdr resolves
+  # relative paths (ui.sound's done_path = "done.mp3") from the config
+  # file's own folder, so a candidate validated elsewhere fails the check.
+  tmp=$(mktemp "$CONFIG/herdr/.config.toml.XXXXXX")
   awk '
     /^# \[theme\] is GENERATED/ { skip = 1; next }   # our header: starts the block
     /^\[/ { skip = ($0 ~ /^\[theme(\.[a-z.]+)?\]$/) }
@@ -304,7 +309,7 @@ name = "terminal"
 auto_switch = false
 
 [theme.custom]
-accent = "$(prompt_colour blue "$THEME_BR_BLUE")"
+accent = "$(prompt_colour magenta "$THEME_ACCENT")"
 panel_bg = "reset"
 sidebar_bg = "reset"
 active_row_bg = "$THEME_BG_HL"
