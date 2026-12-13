@@ -339,6 +339,9 @@ option per colour **role**, with the palette's hex value —
 `@thm_accent`, and `@thm_red` … `@thm_white`. The named colours (blue, cyan,
 red…) are the **prompt's**, read from `starship.toml`'s `[palettes.<theme>]`,
 so a blue chip on the status line is the same blue as the path in the prompt.
+The styles use **one** blue, `@thm_blue`, and no cyan: in several themes
+(oxocarbon, tokyonight) cyan is a second, brighter blue, and two blues
+side by side read as a mismatch rather than as two colours.
 The prompt uses the palette's bright slots (and hand-tuned values for some
 themes: oxocarbon's plain "yellow" slot is teal). The styles never name a colour;
 they say `#[fg=#{@thm_muted}]`, and tmux expands that every time it draws.
