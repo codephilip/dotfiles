@@ -148,12 +148,20 @@ listed on [Aliases and functions](aliases.md).
 
 ## Cheatsheets
 
-The `command-cheatsheets/` directory is rendered with `bat`:
+Live cheat sheets, read from the config every time they run, so a new alias or
+keymap shows up without editing anything (add `--full` for the long notes):
 
 ```bash
-zsh-commands  git-commands  k8s-commands
-docker-commands  tmux-commands  nvim-commands  vim-commands
+git-commands  kube-commands  tmux-commands  nvim-commands  herdr-commands
 ```
+
+Long-form references from `command-cheatsheets/`, rendered with `bat`:
+
+```bash
+zsh-commands  docker-commands  vim-commands  theme-commands
+```
+
+See [Aliases → Cheatsheets](aliases.md#cheatsheets) for what each covers.
 
 ## Editing
 

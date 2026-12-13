@@ -45,7 +45,7 @@ LINKS=(
 # node is here for Neovim, not for projects: Mason installs vtsls,
 # basedpyright, prettier and Copilot's server through npm. Project
 # versions come from mise, which shadows this one inside a mise.toml dir.
-BREW_FORMULAE=(bat btop delta eza fd fzf gh jq k9s lazydocker lazygit mise mtr ncdu neovim node ripgrep
+BREW_FORMULAE=(bat btop delta eza fd fzf gh herdr jq k9s lazydocker lazygit mise mtr ncdu neovim node ripgrep
                shellcheck starship tlrc tmux tree-sitter-cli watch zoxide
                zsh-autosuggestions zsh-syntax-highlighting)
 

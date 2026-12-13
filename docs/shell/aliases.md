@@ -148,16 +148,30 @@ Stock `rm` does **not** ask. On a server, `rm -i` is yours to remember.
 
 ## Cheatsheets
 
-Each one prints a file from `~/.config/command-cheatsheets/` through `bat`:
+**Live sheets** are scripts in `~/.config/scripts/`. Each reads the tool's real
+config when it runs, so it never goes stale, and all of them share one layout
+and one key notation (`Ctrl+a c`, `Alt+j`, `Space ff`), drawn by
+`scripts/cheatsheet-render`. Add `--full` for the long-form notes in
+`command-cheatsheets/`.
+
+| Command | Reads |
+|---|---|
+| `git-commands` | `git/aliases.sh` and the `git config` aliases, paired: `gco  g co  git checkout` |
+| `kube-commands` | `k8s/aliases.sh`; the header shows the current context and namespace. `k8s-commands` is an alias |
+| `tmux-commands` | `~/.tmux.conf`, loaded into a throwaway tmux server (your sessions are untouched) |
+| `nvim-commands` | every keymap with a `desc`, from a headless nvim, grouped by the which-key groups |
+| `herdr-commands` | herdr's defaults plus the `[keys]` overrides in `herdr/config.toml`, and what is still unbound |
+
+A new alias needs no other change: a short comment after a blank line in an
+aliases file (`# Get`) starts a section. A tmux binding shows its `-N` note, a
+Neovim keymap its `desc`.
+
+**Static sheets** print a file from `~/.config/command-cheatsheets/` through `bat`:
 
 | Alias | Covers |
 |---|---|
 | `zsh-commands` | zsh line editing and shell tricks |
-| `git-commands` | git aliases and workflows |
 | `docker-commands` | docker aliases |
-| `k8s-commands` | kubectl aliases |
-| `tmux-commands` | tmux keys |
-| `nvim-commands` | Neovim keys |
 | `theme-commands` | theme switching: `theme pick`, `try`, the theme list |
 | `vim-commands` | Standalone Vim guide, basic to advanced |
 

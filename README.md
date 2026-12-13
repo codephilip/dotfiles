@@ -45,6 +45,7 @@ itself lives in [`bootstrap`](bootstrap) (`BREW_FORMULAE`, `BREW_CASKS`).
 | | `alacritty` | fallback terminal |
 | | `font-jetbrains-mono-nerd-font` | the font everywhere; Nerd Font glyphs for icons |
 | | `tmux` | multiplexer, prefix `Ctrl-a`, auto-attaches over SSH |
+| | `herdr` | workspace manager for AI coding agents, prefix `Ctrl-b`; config in `herdr/` |
 | **Git** | `delta` | side-by-side, syntax-highlighted diffs for `git diff`/`log` |
 | | `lazygit` | git TUI, also `Space g g` in Neovim |
 | | `gh` | GitHub CLI; also runs the gh-dash PR dashboard extension |
@@ -103,8 +104,9 @@ make install         # re-run after a git pull (idempotent)
 tmux theme pick      # tmux status line styles: CPU, RAM, user@host, k8s, AWS…, live preview
                      #   (tmux theme commands for the rest; C-a S inside tmux)
 
-git-commands         # terminal cheatsheets rendered with bat. Also:
-                     #   tmux- zsh- nvim- vim- docker- k8s- theme-commands
+git-commands         # keys and aliases, read live from the config. Also:
+                     #   kube- tmux- nvim- herdr-commands (--full: the long notes)
+                     #   zsh- vim- docker- theme-commands print a bat cheatsheet
 ```
 
 ### Themes
@@ -163,8 +165,9 @@ Inside Neovim: press `Space` and wait, and which-key lists everything.
 ├── theme/                palettes (source of truth) + the active theme name
 ├── docker/  k8s/         aliases, lazydocker and k9s configs
 ├── gh/  gh-dash/         GitHub CLI and PR dashboard
-├── scripts/              theme, newscript, windows-setup, gen-starship.py
-├── command-cheatsheets/  terminal-readable references
+├── herdr/config.toml     herdr, the agent workspace manager
+├── scripts/              theme, newscript, windows-setup, gen-starship.py, *-commands
+├── command-cheatsheets/  long-form terminal references (--full)
 ├── docs/  mkdocs.yml     the docs site
 └── brief/                one-page executive brief (→ docs/assets/*.pdf)
 ```

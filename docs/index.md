@@ -42,10 +42,11 @@ covered on [Maintenance](maintenance.md).
 ├── ghostty/           primary terminal
 ├── alacritty/         fallback terminal
 ├── tmux/              multiplexer
+├── herdr/             agent workspace manager (config.toml only)
 ├── theme/             palettes + active theme; scripts/theme generates from these
-├── scripts/           theme switcher, starship generator
+├── scripts/           theme switcher, starship generator, *-commands cheat sheets
 ├── bootstrap          symlinks + tool report; run via `make install`
-├── command-cheatsheets/   quick `bat`-rendered references
+├── command-cheatsheets/   long-form references (`<tool>-commands --full`)
 └── docs/              this site
 ```
 

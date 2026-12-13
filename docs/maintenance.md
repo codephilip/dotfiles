@@ -73,7 +73,8 @@ keep it that way.
 | `README.md` | the front door: what this is, quick start, layout, daily commands. Short on purpose |
 | `docs/` (this site) | the long form: every tool, every binding, troubleshooting |
 | `nvim/README.md` | Neovim's monthly update routine, plugin supply-chain checks, pinned versions |
-| `command-cheatsheets/` | references you read in the terminal (`git-commands`, `tmux-commands`…) via `bat` |
+| `scripts/*-commands` | live cheat sheets: `git-`, `kube-`, `tmux-`, `nvim-`, `herdr-commands` read the config itself, so they need no upkeep |
+| `command-cheatsheets/` | long-form references you read in the terminal via `bat` (`zsh-commands`, `nvim-commands --full`…) |
 | comments in config files | *why* a setting is what it is, next to the setting |
 
 ## Checklists
