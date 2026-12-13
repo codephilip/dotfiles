@@ -122,4 +122,9 @@ THEME_NO_RELOAD=1   stop theme from reloading Ghostty
 theme help          the short command list
 ```
 
+`d7/0000/8787^[\` printed after a switch: Ghostty's colour reports, cut
+short and leaked into the shell. `theme` now swallows them, and tmux waits
+long enough for them (escape-time 50). If you still see it, press
+Ctrl-C to clear the line and `prefix R` to reload tmux.
+
 Docs: ~/.config/docs/theming.md
