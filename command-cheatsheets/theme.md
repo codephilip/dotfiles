@@ -38,6 +38,7 @@ Tools you can name:
 ghostty     the terminal
 tmux        the status line, pane borders and messages (its COLOURS;
             for its LAYOUT — CPU, RAM, git…: tmux theme pick / tmux theme commands)
+herdr       the agent workspace manager (reloads by itself)
 alacritty   the fallback terminal
 prompt      the starship prompt
 shell       fzf, bat, the grey autosuggestions
