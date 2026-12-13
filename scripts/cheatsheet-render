@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# cheatsheet-render — the shared look of every *-commands cheat sheet.
+#
+# Reads tab-separated lines on stdin:
+#   T <tab> title <tab> info      header line (info is optional)
+#   S <tab> section               section heading
+#   K <tab> key <tab> description one binding
+#   N <tab> text                  dim footnote, printed at the end
+#
+# Keys are written one way on every sheet, whatever notation the tool uses:
+#   tmux  C-a M-1 S-Up BTab   →  Ctrl+a Alt+1 Shift+Up Shift+Tab
+#   vim   <C-D> <M-j> <Space>ff <C-W>d  →  Ctrl+d Alt+j Space ff Ctrl+w d
+# Placeholders such as <args> are left alone.
+#
+# Pages through `less` only when the sheet is taller than the terminal.
+
+set -euo pipefail
+
+cols=$(tput cols 2>/dev/null || echo 100)
+
+render() {
+  awk -F'\t' -v COLS="$cols" '
+    # One key name, tmux or vim spelling, without the angle brackets: "C-D", "M-Up", "Space".
+    # Returns "" when it is not a key (a placeholder like "args").
+    function keyname(s,   n, p, i, mods, last, m) {
+      n = split(s, p, "-")
+      if (n > 1 && p[n] == "") { n--; p[n] = "-" }        # "C--" is Ctrl+-
+      mods = ""
+      for (i = 1; i < n; i++) {
+        m = p[i]
+        if      (m == "C") mods = mods "Ctrl+"
+        else if (m == "M" || m == "A") mods = mods "Alt+"
+        else if (m == "S") mods = mods "Shift+"
+        else if (m == "D") mods = mods "Cmd+"
+        else return ""
+      }
+      last = p[n]
+      if      (last == "Bslash") last = "\\"
+      else if (last == "lt")     last = "<"
+      else if (last == "BS")     last = "Backspace"
+      else if (last == "CR")     last = "Enter"
+      else if (last == "BTab")   { last = "Tab"; mods = mods "Shift+" }
+      else if (last == "PPage")  last = "PageUp"
+      else if (last == "NPage")  last = "PageDown"
+      else if (last == "DC")     last = "Delete"
+      else if (last == "IC")     last = "Insert"
+      else if (length(last) == 1) { if (mods ~ /Ctrl|Alt/) last = tolower(last) }
+      else if (last !~ /^(Space|Esc|Tab|Up|Down|Left|Right|Home|End|F[0-9]+)$/) return ""
+      return mods last
+    }
+    # A whole key sequence: "<Space>ff" -> "Space ff", "C-a M-1" -> "Ctrl+a Alt+1".
+    function nk(k,   out, inner, conv, nt, t, i, r) {
+      out = ""
+      while (match(k, /<[^<>]+>/)) {
+        inner = substr(k, RSTART + 1, RLENGTH - 2)
+        conv = keyname(inner)
+        if (conv == "") conv = "<" inner ">"
+        else {
+          # space it off from neighbouring keys: "<Space>ff" -> "Space ff"
+          if (RSTART > 1 && substr(k, RSTART - 1, 1) != " ") conv = " " conv
+          nx = substr(k, RSTART + RLENGTH, 1)
+          if (nx != "" && nx != " ") conv = conv " "
+        }
+        out = out substr(k, 1, RSTART - 1) conv
+        k = substr(k, RSTART + RLENGTH)
+      }
+      k = out k
+      # tmux-style words; rewrite only those, keeping the spacing between words
+      r = ""
+      while (match(k, /[^ ]+/)) {
+        t = substr(k, RSTART, RLENGTH)
+        if (t ~ /^([CMS]-)+./ || t ~ /^(BTab|PPage|NPage|DC|IC)$/) { conv = keyname(t); if (conv != "") t = conv }
+        r = r substr(k, 1, RSTART - 1) t
+        k = substr(k, RSTART + RLENGTH)
+      }
+      return r k
+    }
+    {
+      line[NR] = $0
+      if ($1 == "K") { kk = nk($2); keyd[NR] = kk; if (length(kk) > w) w = length(kk) }
+    }
+    END {
+      if (w > 28) w = 28
+      room = COLS - w - 7; if (room < 20) room = 20
+      B = "\033[1m"; C = "\033[1;36m"; Y = "\033[33m"; D = "\033[2m"; G = "\033[1;32m"; R = "\033[0m"
+      for (i = 1; i <= NR; i++) {
+        n = split(line[i], f, "\t")
+        if (f[1] == "T") {
+          printf "\n  %s%s%s", B, f[2], R
+          if (n > 2 && f[3] != "") printf "   %s%s%s", G, nk(f[3]), R
+          printf "\n"
+        } else if (f[1] == "S") {
+          printf "\n  %s%s%s\n", C, f[2], R
+        } else if (f[1] == "K") {
+          d = f[3]
+          if (length(d) > room) d = substr(d, 1, room - 1) "…"
+          printf "    %s%-*s%s %s\n", Y, w, keyd[i], R, d
+        } else if (f[1] == "N") {
+          notes[++nn] = nk(f[2])
+        }
+      }
+      if (nn) printf "\n"
+      for (i = 1; i <= nn; i++) printf "  %s%s%s\n", D, notes[i], R
+      printf "\n"
+    }'
+}
+
+if [[ -t 1 ]]; then
+  render | less -RFX
+else
+  render
+fi

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# kube-commands — your kubectl shortcuts, read live from ~/.config/k8s/aliases.sh,
+# with the current context and namespace in the header.
+#   kube-commands --full   the long-form notes (command-cheatsheets/k8s.md)
+
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+sheets="$HOME/.config/command-cheatsheets"
+
+if [[ "${1:-}" == "--full" ]]; then exec bat "$sheets/k8s.md"; fi
+
+ctx=""
+if command -v kubectl >/dev/null 2>&1; then
+  ctx=$(kubectl config current-context 2>/dev/null || true)
+  ns=$(kubectl config view --minify -o 'jsonpath={..namespace}' 2>/dev/null || true)
+  [[ -n "$ctx" ]] && ctx="context: $ctx · namespace: ${ns:-default}"
+fi
+
+{
+  printf 'T\tkubectl shortcuts\t%s\n' "$ctx"
+  "$here/cheatsheet-aliases" "$HOME/.config/k8s/aliases.sh"
+  if command -v k9s >/dev/null 2>&1; then
+    printf 'S\tTUI\n'
+    printf 'K\tk9s\tcluster TUI (? lists keys, :q quits)\n'
+  fi
+  printf 'N\tSource: ~/.config/k8s/aliases.sh · long notes: kube-commands --full\n'
+} | "$here/cheatsheet-render"

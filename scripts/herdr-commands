@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# herdr-commands — print herdr's keybindings as they actually are right now.
+# Reads the defaults from `herdr --default-config`, then applies any [keys]
+# overrides in ~/.config/herdr/config.toml, so rebinding a key updates this list.
+
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml"
+
+if ! command -v herdr >/dev/null 2>&1; then
+  echo "herdr is not installed" >&2
+  exit 1
+fi
+
+{
+  # Defaults: the commented `# name = "value"` lines of the [keys] section,
+  # stopping before the custom-command and legacy-indexed examples.
+  herdr --default-config | awk '
+    /^\[keys\]/                 { inkeys = 1; next }
+    inkeys && /^\[/             { exit }
+    inkeys && /Custom commands/ { exit }
+    inkeys && match($0, /^# *[a-z_]+ *= *"[^"]*"/) {
+      line = substr($0, 2)
+      sub(/^ */, "", line)
+      name = line; sub(/ *=.*/, "", name)
+      val = line;  sub(/^[^"]*"/, "", val); sub(/".*/, "", val)
+      print "D\t" name "\t" val
+    }'
+  # User overrides: uncommented lines in the user config's [keys] section.
+  if [[ -f "$config" ]]; then
+    awk '
+      /^\[keys\]/       { inkeys = 1; next }
+      inkeys && /^\[/   { exit }
+      inkeys && match($0, /^ *[a-z_]+ *= *"[^"]*"/) {
+        line = $0; sub(/^ */, "", line)
+        name = line; sub(/ *=.*/, "", name)
+        val = line;  sub(/^[^"]*"/, "", val); sub(/".*/, "", val)
+        print "U\t" name "\t" val
+      }' "$config"
+  fi
+} | awk -F'\t' '
+  function pretty(k,   out, n, parts, i, p, mods, last) {
+    if (k == "") return ""
+    gsub(/minus/, "-", k);  gsub(/comma/, ",", k);  gsub(/plus$/, "+", k)
+    gsub(/backtick/, "`", k); gsub(/ampersand/, "\\&", k)
+    n = split(k, parts, "+")
+    mods = ""
+    for (i = 1; i < n; i++) {
+      p = parts[i]
+      if (p == "prefix") { mods = mods PREFIX " "; continue }
+      if (p == "shift" && length(parts[n]) == 1 && parts[n] ~ /[a-z]/) { parts[n] = toupper(parts[n]); continue }
+      mods = mods toupper(substr(p, 1, 1)) substr(p, 2) "+"
+    }
+    last = parts[n]
+    if (length(last) > 1 && last !~ /\.\./) last = toupper(substr(last, 1, 1)) substr(last, 2)
+    return mods last
+  }
+  function group(name) {
+    if (name ~ /^navigate_/)                              return 5
+    if (name ~ /workspace|worktree/)                      return 2
+    if (name ~ /tab/ && name !~ /cycle_pane/)             return 3
+    if (name ~ /pane|split|zoom|resize|scrollback|^close_pane/) return 4
+    if (name ~ /agent/)                                   return 2
+    return 1
+  }
+  {
+    if ($2 == "prefix") { prefixval = $3; next }
+    if (!($2 in val)) order[++count] = $2
+    val[$2] = $3
+  }
+  END {
+    PREFIX = prefixval == "" ? "ctrl+b" : prefixval
+    PREFIX = pretty(PREFIX)
+    title[1] = "General"; title[2] = "Workspaces & agents"; title[3] = "Tabs"
+    title[4] = "Panes";   title[5] = "Navigate mode (no prefix)"
+    printf "T\therdr keybindings\tprefix = %s  (press it, release, then the key)\n", PREFIX
+    for (g = 1; g <= 5; g++) {
+      printf "S\t%s\n", title[g]
+      for (i = 1; i <= count; i++) {
+        name = order[i]
+        if (group(name) != g || val[name] == "") continue
+        desc = name; gsub(/_/, " ", desc)
+        desc = toupper(substr(desc, 1, 1)) substr(desc, 2)
+        if (name == "remote_image_paste") desc = desc " (herdr --remote only)"
+        printf "K\t%s\t%s\n", pretty(val[name]), desc
+      }
+    }
+    unbound = ""
+    for (i = 1; i <= count; i++) if (val[order[i]] == "") unbound = unbound (unbound == "" ? "" : ", ") order[i]
+    if (unbound != "") printf "N\tUnbound (set in [keys] of config.toml): %s\n", unbound
+    printf "N\tConfig: ~/.config/herdr/config.toml · apply changes with: herdr server reload-config\n"
+  }' | "$here/cheatsheet-render"

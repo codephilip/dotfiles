@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# cheatsheet-aliases FILE — turn a shell aliases file into cheat-sheet lines
+# (see cheatsheet-render). A short comment after a blank line becomes a section
+# ("# Get", "# ---- Status ----"); each alias or one-line function becomes a
+# key whose description is what it expands to.
+
+set -euo pipefail
+
+awk '
+  BEGIN { prevblank = 1 }
+  /^#!/ { next }
+  /^[[:space:]]*$/ { prevblank = 1; next }
+  /^[[:space:]]*#/ {
+    t = $0
+    sub(/^[[:space:]]*#+/, "", t); gsub(/-{2,}/, "", t)
+    sub(/^[[:space:]]+/, "", t); sub(/[[:space:]]+$/, "", t)
+    if (prevblank && t != "" && length(t) <= 30) print "S\t" t
+    prevblank = 0; next
+  }
+  /^[[:space:]]*alias[[:space:]]+[A-Za-z0-9_.-]+=/ {
+    s = $0
+    sub(/^[[:space:]]*alias[[:space:]]+/, "", s)
+    name = s; sub(/=.*/, "", name)
+    val = s;  sub(/^[^=]*=/, "", val)
+    q = substr(val, 1, 1)
+    if (q == "\"" || q == "\047") { val = substr(val, 2); sub(q "[[:space:]]*(#.*)?$", "", val) }
+    print "K\t" name "\t" val
+    prevblank = 0; next
+  }
+  /^[[:space:]]*[A-Za-z0-9_-]+[[:space:]]*\(\)[[:space:]]*\{/ {
+    name = $0; sub(/^[[:space:]]*/, "", name); sub(/[[:space:]]*\(.*/, "", name)
+    body = $0; sub(/^[^{]*\{[[:space:]]*/, "", body); sub(/;?[[:space:]]*\}.*$/, "", body)
+    gsub(/"\$@"|\$@/, "<args>", body)
+    print "K\t" name " <args>\t" body
+    prevblank = 0; next
+  }
+  { prevblank = 0 }
+' "$1"

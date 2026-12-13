@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# tmux-commands — tmux key bindings as your config defines them. Loads
+# ~/.tmux.conf into a throwaway server on its own socket (your sessions are
+# never touched), so the list follows the config, prefix included. A long-lived
+# server may predate a tmux upgrade and lack `list-keys -F`; this one never does.
+#   tmux-commands --full   the long-form notes (command-cheatsheets/tmux.md)
+
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+sheets="$HOME/.config/command-cheatsheets"
+
+if [[ "${1:-}" == "--full" ]]; then exec bat "$sheets/tmux.md"; fi
+
+fmt='#{key_string}	#{key_note}	#{key_command}'
+sock="cheatsheet-$$"
+trap 'tmux -L "$sock" kill-server 2>/dev/null || true' EXIT
+t() { tmux -L "$sock" -f "$HOME/.tmux.conf" start-server \; "$@"; }
+# shellcheck disable=SC2088  # display text for the footer, not a path
+src="~/.tmux.conf"
+
+prefix=$(t show-options -gv prefix 2>/dev/null || echo C-b)
+
+{
+  printf 'T\ttmux keybindings\tprefix = %s  (press it, release, then the key)\n' "$prefix"
+  {
+    t list-keys -T prefix -F "P	$fmt"
+    t list-keys -T root   -F "R	$fmt"
+  } | awk -F'\t' -v P="$prefix" '
+    $1 == "R" && $2 ~ /Mouse|Wheel|Click|Drag/ { next }  # mouse handling, not keys to learn
+    {
+      key  = ($1 == "P" ? P " " : "") $2
+      cmd  = $4
+      desc = ($3 != "" ? $3 : cmd)
+      # group by what tmux itself says the key does (its note), not the command
+      d = tolower($3)
+      if ($1 == "R")                                          g = 6
+      else if (d == "")                                       g = 5
+      else if (d ~ /buffer|copy mode/)                        g = 4
+      else if (d ~ /split|pane|layout|resize|rotate/)         g = 3
+      else if (d ~ /session|client/)                          g = 1
+      else if (d ~ /window/)                                  g = 2
+      else                                                    g = 5
+      out[g] = out[g] "K\t" key "\t" desc "\n"
+    }
+    END {
+      title[1] = "Sessions"; title[2] = "Windows"; title[3] = "Panes & layout"
+      title[4] = "Copy & paste"; title[5] = "General"; title[6] = "No prefix"
+      for (g = 1; g <= 6; g++) if (out[g] != "") printf "S\t%s\n%s", title[g], out[g]
+    }'
+  printf 'N\tCopy mode: %s [ to enter, then vi keys · %s ? lists every binding inside tmux\n' "$prefix" "$prefix"
+  printf 'N\tSource: %s · long notes: tmux-commands --full\n' "$src"
+} | "$here/cheatsheet-render"

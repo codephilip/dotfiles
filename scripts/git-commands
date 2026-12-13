@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# git-commands — your git shortcuts, read live from ~/.config/git/aliases.sh
+# and `git config` aliases. Each shell alias is shown next to the matching
+# `g <alias>` form when one expands to the same command.
+#   git-commands --full   the long-form notes (command-cheatsheets/git.md)
+
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+sheets="$HOME/.config/command-cheatsheets"
+
+if [[ "${1:-}" == "--full" ]]; then exec bat "$sheets/git.md"; fi
+
+{
+  git config --global --get-regexp '^alias\.' 2>/dev/null \
+    | sed -E 's/^alias\.([^ ]+) (.*)$/A\t\1\t\2/' || true
+  echo "---"
+  "$here/cheatsheet-aliases" "$HOME/.config/git/aliases.sh"
+} | awk -F'\t' '
+  $0 == "---" { body = 1; next }
+  !body { ga[$2] = $3; gorder[++gn] = $2; byexp["git " $3] = $2; next }
+  $1 == "K" && $2 == "g" { next }            # g itself goes in the header
+  $1 == "K" {
+    a = ""
+    if ($3 in byexp) { a = "g " byexp[$3]; used[byexp[$3]] = 1 }
+    printf "K\t%-7s %s\t%s\n", $2, a, $3; next
+  }
+  { print }
+  END {
+    for (i = 1; i <= gn; i++) if (!(gorder[i] in used)) {
+      if (!hdr++) print "S\tOther git aliases"
+      printf "K\t%-7s g %s\tgit %s\n", "", gorder[i], ga[gorder[i]]
+    }
+  }' > "${TMPDIR:-/tmp}/git-commands.$$"
+
+{
+  printf 'T\tgit shortcuts\tg = git\n'
+  cat "${TMPDIR:-/tmp}/git-commands.$$"
+  printf 'N\tAny git alias also works after g: g st, g lg, g can …\n'
+  printf 'N\tSources: ~/.config/git/aliases.sh · git config alias.* · long notes: git-commands --full\n'
+} | "$here/cheatsheet-render"
+rm -f "${TMPDIR:-/tmp}/git-commands.$$"

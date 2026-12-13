@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# nvim-commands — every Neovim keymap that has a description, read live from
+# your config by a headless nvim and grouped the way which-key groups them.
+#   nvim-commands --full   the long-form notes (command-cheatsheets/nvim.md)
+
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+sheets="$HOME/.config/command-cheatsheets"
+
+if [[ "${1:-}" == "--full" ]]; then exec bat "$sheets/nvim.md"; fi
+
+# which-key group names, e.g. { "<leader>g", group = "git" }
+groups=$(grep -rhoE '\{ *"<leader>[^"]+", *group *= *"[^"]+"' "$HOME/.config/nvim/lua" 2>/dev/null \
+  | sed -E 's/.*"<leader>([^"]+)", *group *= *"([^"]+)".*/\1	\2/' || true)
+
+maps=$(nvim --headless -c "luafile $sheets/nvim-keymaps.lua" 2>/dev/null | grep $'\t' | sort -f -t $'\t' -k2,2 || true)
+
+{
+  printf 'T\tNeovim keymaps\tleader = <Space>\n'
+  { printf '%s\n' "$groups" | sed 's/^/G\t/'; printf '%s\n' "$maps" | sed 's/^/M\t/'; } \
+  | awk -F'\t' '
+    $1 == "G" { gname[$2] = $3; next }
+    $1 != "M" { next }
+    {
+      modes = $2; lhs = $3; desc = $4
+      tag = (modes == "n") ? "" : "  [" modes "]"
+      if (modes !~ /n/ && modes ~ /i/)        { sec = "~Insert mode" }
+      else if (modes !~ /n/ && modes ~ /t/)   { sec = "~Terminal mode" }
+      else if (modes !~ /n/ && modes ~ /[xo]/){ sec = "~Visual / operator" }
+      else if (lhs ~ /^<Space>/) {
+        k = substr(lhs, 8, 1)
+        sec = (length(lhs) > 8 && (k in gname)) ? "<Space>" k "  " gname[k] : "<Space>  top level"
+      }
+      else if (lhs ~ /^[\[\]]/)               { sec = "~[ ]  previous / next" }
+      else if (lhs ~ /^g/)                    { sec = "~g  goto & friends" }
+      else                                    { sec = "~Other normal mode" }
+      if (!(sec in body)) secs[++ns] = sec
+      body[sec] = body[sec] "K\t" lhs "\t" desc tag "\n"
+    }
+    END {
+      # leader groups first (sorted), then the rest in a fixed order
+      n = 0
+      for (i = 1; i <= ns; i++) if (secs[i] !~ /^~/) list[++n] = secs[i]
+      for (i = 2; i <= n; i++) { v = list[i]; j = i - 1
+        while (j > 0 && list[j] > v) { list[j+1] = list[j]; j-- } list[j+1] = v }
+      split("~Other normal mode|~g  goto & friends|~[ ]  previous / next|~Visual / operator|~Insert mode|~Terminal mode", rest, "|")
+      for (i = 1; i <= 6; i++) if (rest[i] in body) list[++n] = rest[i]
+      for (i = 1; i <= n; i++) { s = list[i]; sub(/^~/, "", s); printf "S\t%s\n%s", s, body[list[i]] }
+    }'
+  printf 'N\t[x] visual  [o] operator-pending  [i] insert  [t] terminal — untagged keys are normal mode\n'
+  printf 'N\tOnly keymaps with a description are listed · in nvim: <Space>sk searches them all · long notes: nvim-commands --full\n'
+} | "$here/cheatsheet-render"
