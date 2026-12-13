@@ -85,3 +85,4 @@ zsh/.zcompdump*
 # herdr writes runtime state next to its config
 herdr/*
 !herdr/config.toml
+!herdr/claude-model.sh
