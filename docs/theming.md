@@ -336,7 +336,11 @@ buys nothing — git state is simply what a prompt like this costs.
 `theme` writes `tmux/theme.conf` (generated, gitignored): one tmux user
 option per colour **role**, with the palette's hex value —
 `@thm_fg`, `@thm_muted` (the palette's grey), `@thm_dim`, `@thm_border`,
-`@thm_accent`, and `@thm_red` … `@thm_white`. The styles never name a colour;
+`@thm_accent`, and `@thm_red` … `@thm_white`. The named colours (blue, cyan,
+red…) are the **prompt's**, read from `starship.toml`'s `[palettes.<theme>]`,
+so a blue chip on the status line is the same blue as the path in the prompt.
+The prompt uses the palette's bright slots (and hand-tuned values for some
+themes: oxocarbon's plain "yellow" slot is teal). The styles never name a colour;
 they say `#[fg=#{@thm_muted}]`, and tmux expands that every time it draws.
 So sourcing a new `theme.conf` into the running server, which `theme` does
 on every switch, recolours whichever style is active, including the
