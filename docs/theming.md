@@ -71,7 +71,6 @@ A plain `theme <name>` switches everything and clears every override.
 | `git` | `git diff` colours (delta) |
 | `k9s` | the Kubernetes TUI |
 | `tmux` | the status line, pane borders, messages and copy-mode highlight |
-| `herdr` | the agent workspace manager: sidebar, tabs, borders, accents |
 
 `theme matrix tmux` changes tmux's **colours**. To change its **layout** —
 what the status line shows: CPU, RAM, git, k8s and so on — use
@@ -362,22 +361,17 @@ Before this, tmux used the xterm 256-colour greys. Those are fixed values
 that ignored the theme, which is why the status line looked the same grey
 on every theme.
 
-### How herdr gets its colours
+### herdr is not themed
 
-herdr has a dozen built-in themes but no `include`, so `theme` rewrites the
-`[theme]` and `[theme.custom]` tables **inside** `herdr/config.toml` and
-leaves every other setting in that file alone. It uses herdr's `terminal`
-base theme with all 19 colour tokens set from the palette, with the same
-prompt colours tmux uses. `accent`, which colours the active tab and
-highlights, is the theme's signature colour (the prompt's git-branch
-colour), not its blue: most themes' blues are nearly the same periwinkle,
-so a blue accent hardly changed between themes. `panel_bg` and
-`sidebar_bg` are `reset`, so Ghostty's blur shows through. The result is
-checked with `herdr config check` before it's written, and a running herdr
-picks it up through `herdr server reload-config`.
+`theme` leaves herdr alone. Its colours are fixed, hand-edited Oxocarbon
+values in the `[theme]` and `[theme.custom]` tables of `herdr/config.toml`
+(base theme `terminal`, `panel_bg`/`sidebar_bg` `reset` so Ghostty's blur
+shows through). To change them, edit that file and run
+`herdr server reload-config`.
 
-`herdr/config.toml` is tracked, so a theme switch shows up there as a diff,
-the same way `theme/current` does.
+`theme` used to rewrite those tables on every switch. That was dropped
+because the stray colour-reply text in shells (`ff/afaf/0000d7` at a
+prompt) started when herdr was added, and we'd rather keep herdr out of it.
 
 ## Adding a theme
 
