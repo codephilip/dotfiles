@@ -501,38 +501,6 @@ bindkey '^G' _tui_lazygit                   # Ctrl-G = lazygit
 bindkey '^O' _tui_lazydocker                # Ctrl-O = lazydocker
 
 # -------------------------
-# herdr: drop leaked palette replies
-#
-# Each time a herdr client attaches it asks Ghostty for all 256
-# palette colours (OSC 4; checked in herdr 0.9.5 -- the base theme
-# makes no difference). Replies that arrive late are handed to the
-# focused pane as typed input, but herdr has already eaten their
-# escape bytes, so what reaches the prompt is bare hex and slashes:
-#   787/ffffaf/afaf/d7d7d7/ffff/afaf80/8080/808000
-# Matching an escape sequence (bindkey '\e]') would never fire, and
-# flushing before the first prompt misses the panes whose shells were
-# already at a prompt when the client attached. So match the text:
-# a line that is ONLY hex digits, slashes and rgb:/; punctuation,
-# with 3+ slashes, is cleared before it is drawn. The burst lands in
-# several reads, so for half a second after a clear, the tail is
-# cleared too even with fewer slashes. Nothing typed by hand looks
-# like that -- any space, '.', '~' or letter past f (cd, ls, /dev,
-# ./x) keeps it.
-# Remove once herdr drops late replies itself.
-# -------------------------
-if [[ -n ${HERDR_ENV:-} ]]; then
-  zmodload zsh/datetime
-  typeset -gF _herdr_junk_at=0
-  _herdr_drop_palette_reply() {
-    [[ $BUFFER == [[:xdigit:]/:\;rg]## ]] || return 0
-    (( ${#BUFFER//[^\/]/} >= 3 || EPOCHREALTIME - _herdr_junk_at < 0.5 )) || return 0
-    BUFFER='' CURSOR=0 _herdr_junk_at=$EPOCHREALTIME
-  }
-  autoload -Uz add-zle-hook-widget
-  add-zle-hook-widget line-pre-redraw _herdr_drop_palette_reply
-fi
-
-# -------------------------
 # Local overrides (never commit)
 # -------------------------
 [ -f ~/.zshrc.local ] && source ~/.zshrc.local
