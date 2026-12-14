@@ -90,6 +90,17 @@ fi
         printf "K\t%s\t%s\n", pretty(val[name]), desc
       }
     }
+    # Sessions are separate persistent servers (like tmux servers). herdr has no
+    # in-app session switcher: detach, then attach to the other one from the shell.
+    printf "S\tSessions (shell commands, run outside herdr)\n"
+    printf "K\t%s\t%s\n", pretty(val["detach"]), "Detach (session keeps running)"
+    printf "K\therdr\tAttach the session called default\n"
+    printf "K\therdr --session work\tAttach or create the work session\n"
+    printf "K\therdr session list\tList sessions\n"
+    printf "K\therdr session stop work\tStop the work session\n"
+    printf "K\therdr session delete work\tDelete it once stopped\n"
+    printf "K\therdr --remote rivalytics-prod\tAttach herdr on an ssh Host\n"
+    printf "N\tSwitch session: detach (%s), then herdr --session <other-name>. A session name is any word you pick.\n", pretty(val["detach"])
     unbound = ""
     for (i = 1; i <= count; i++) if (val[order[i]] == "") unbound = unbound (unbound == "" ? "" : ", ") order[i]
     if (unbound != "") printf "N\tUnbound (set in [keys] of config.toml): %s\n", unbound
