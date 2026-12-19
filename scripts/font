@@ -96,10 +96,12 @@ list() {
   {
     printf 'T\tFonts\tactive: %s, size %s\n' "$now" "$(size_now)"
     printf 'S\tSwitch\n'
-    printf 'K\tfont NAME\tuse a font from the list; offers to install it\n'
+    printf 'K\tfont NAME\tuse a font from the list; offers to download it\n'
     printf 'K\tfont size 15\tchange the size\n'
-    printf 'K\tfont install\tdownload every missing font, or name the ones you want\n'
     printf 'K\tfont "Some Font"\tany other installed font, by its full name\n'
+    printf 'S\tDownload\n'
+    printf 'K\tfont install\tevery font below that is missing (new machine)\n'
+    printf 'K\tfont install hack agave\tonly the ones you name\n'
     while IFS='|' read -r name family cask about; do
       if [[ $name == '# '* ]]; then printf 'S\t%s\n' "${name#\# }"; continue; fi
       mark=''
