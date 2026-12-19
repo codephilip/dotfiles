@@ -167,6 +167,7 @@ checks for them, so do these once per machine after `make install`:
 | Copilot | `:Copilot auth` inside Neovim | inline suggestions. The token goes to `github-copilot/` (gitignored) |
 | Secrets | create `~/.zshrc.local` with `export ANTHROPIC_API_KEY=…` | CodeCompanion in Neovim (inert without it) |
 | Ghostty overrides | `ghostty/local.conf` (gitignored), e.g. `background-blur = macos-glass-regular` on macOS 26+ | per-machine terminal tweaks |
+| More fonts | `font install` | choosing a terminal font with `font <name>`; `bootstrap` only brings JetBrains Mono |
 | Docs toolchain | `brew install mkdocs-material` (or `pip install mkdocs-material`) | `make serve` / `make docs` |
 
 `~/.zshrc.local` is sourced last and gitignored. Put anything that differs

@@ -921,6 +921,7 @@ case "${1:-}" in
   regen)       cmd_regen; tm=""; tmux_reload && tm="   tmux: recoloured"
                note "regenerated for $(current_name)   $(ghostty_status)$tm"; drain_tty ;;
   reset)       shift; cmd_reset "$@" ;;
+  reload)      note "$(ghostty_status)"; drain_tty ;;   # also used by scripts/font
   next|cycle)  cmd_next ;;
   -h|--help|help)
     sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'

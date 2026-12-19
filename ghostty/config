@@ -79,7 +79,7 @@ window-inherit-font-size = true
 
 # --- Font ------------------------------------------------
 font-family = JetBrainsMono Nerd Font
-font-size = 13.5
+font-size = 15
 
 # Alacritty's [font.offset] y = 1 nudged the baseline for line
 # breathing room; adjust-cell-height is the Ghostty equivalent and

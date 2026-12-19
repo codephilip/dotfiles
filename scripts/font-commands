@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# font-commands — cheat sheet for the terminal font; the same as plain `font`.
+exec "$(dirname "${BASH_SOURCE[0]}")/font" list

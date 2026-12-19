@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# font — pick the terminal font, for Ghostty and Alacritty together.
+#
+#   font                  the fonts to choose from, and the one in use
+#   font NAME             switch to it, offering to install it if needed
+#   font "Some Font"      any installed font, by its full name
+#   font size 15          change the size
+#   font install          download every font in the list that is missing
+#   font install NAME...  download just these
+#
+# Edits the font lines in ghostty/config and alacritty/alacritty.toml.
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GHOSTTY="$HERE/../ghostty/config"
+ALACRITTY="$HERE/../alacritty/alacritty.toml"
+
+# name | family | Homebrew cask | description
+# A "# Title" line starts a section. Nerd Fonts include the icons that the
+# prompt, Neovim and eza draw; the last section has none of its own.
+FONTS='# Modern
+jetbrains-mono|JetBrainsMono Nerd Font|font-jetbrains-mono-nerd-font|tall and clear, the default here
+fira-code|FiraCode Nerd Font|font-fira-code-nerd-font|rounded, known for its ligatures
+cascadia|CaskaydiaCove Nerd Font|font-caskaydia-cove-nerd-font|Cascadia Code, from Windows Terminal
+geist-mono|GeistMono Nerd Font|font-geist-mono-nerd-font|clean and geometric, from Vercel
+commit-mono|CommitMono Nerd Font|font-commit-mono-nerd-font|neutral and plain
+hack|Hack Nerd Font|font-hack-nerd-font|sturdy, good at small sizes
+meslo|MesloLGS Nerd Font|font-meslo-lg-nerd-font|based on Apple'"'"'s Menlo
+iosevka|Iosevka Nerd Font|font-iosevka-nerd-font|narrow, fits more on a line
+victor-mono|VictorMono Nerd Font|font-victor-mono-nerd-font|thin, with cursive italics
+source-code|SauceCodePro Nerd Font|font-sauce-code-pro-nerd-font|Adobe Source Code Pro
+roboto-mono|RobotoMono Nerd Font|font-roboto-mono-nerd-font|Google, light and even
+# Classic
+dejavu|DejaVuSansM Nerd Font|font-dejavu-sans-mono-nerd-font|light with a strong bold, like Hack
+inconsolata|Inconsolata Nerd Font|font-inconsolata-nerd-font|elegant, inspired by Consolas
+fira-mono|FiraMono Nerd Font|font-fira-mono-nerd-font|Fira Code without the ligatures
+iosevka-term|IosevkaTerm Nerd Font|font-iosevka-term-nerd-font|Iosevka, made for terminals
+iosevka-slab|IosevkaTermSlab Nerd Font|font-iosevka-term-slab-nerd-font|Iosevka Term with serifs
+ubuntu-mono|UbuntuMono Nerd Font|font-ubuntu-mono-nerd-font|soft and compact
+droid-sans|DroidSansM Nerd Font|font-droid-sans-mono-nerd-font|the old Android font
+noto-mono|NotoSansM Nerd Font|font-noto-nerd-font|Google Noto, very wide language coverage
+cousine|Cousine Nerd Font|font-cousine-nerd-font|same widths as Courier New, but sans
+bitstream-vera|BitstromWera Nerd Font|font-bitstream-vera-sans-mono-nerd-font|what DejaVu was built from
+# Playful and retro
+fantasque|FantasqueSansM Nerd Font|font-fantasque-sans-mono-nerd-font|handwritten feel
+monofur|Monofur Nerd Font|font-monofur-nerd-font|round and quirky
+agave|Agave Nerd Font|font-agave-nerd-font|small and quirky
+anonymous-pro|AnonymicePro Nerd Font|font-anonymice-nerd-font|typewriter-like
+terminus|Terminess Nerd Font|font-terminess-ttf-nerd-font|crisp, from the Linux console
+profont|ProFont IIx Nerd Font|font-profont-nerd-font|classic Mac bitmap look
+gohu|GohuFont 14 Nerd Font|font-gohufont-nerd-font|pixel font
+# No icons of their own
+monaco|Monaco||the original Mac terminal font
+menlo|Menlo||the macOS Terminal default
+courier|Courier New||typewriter
+cm-typewriter|CMU Typewriter Text|font-computer-modern|the LaTeX code font
+mplus|M PLUS 1 Code|font-m-plus-1-code|slim and modern'
+
+die() { printf 'font: %s\n' "$1" >&2; exit 1; }
+
+installed() {
+  if command -v fc-list >/dev/null; then
+    # Not `grep -q`: it exits at the first match, and pipefail would
+    # turn the resulting SIGPIPE into "not installed".
+    fc-list : family | tr ',' '\n' | sed 's/^ *//' | grep -Fx -- "$1" >/dev/null
+  else
+    local d
+    for d in ~/Library/Fonts /Library/Fonts ~/.local/share/fonts /usr/share/fonts; do
+      [[ -d $d && -n $(find "$d" -name "${1// /}-Regular.*" -print 2>/dev/null) ]] && return 0
+    done
+    return 1
+  fi
+}
+
+family_now() { sed -n 's/^font-family = //p' "$GHOSTTY"; }
+size_now()   { sed -n 's/^font-size = //p' "$GHOSTTY"; }
+
+# replace FILE PREFIX LINE — swap every line that starts with PREFIX.
+replace() {
+  local tmp
+  tmp=$(mktemp)
+  P="$2" L="$3" awk 'index($0, ENVIRON["P"]) == 1 { print ENVIRON["L"]; next } { print }' "$1" > "$tmp"
+  cat "$tmp" > "$1"
+  rm -f "$tmp"
+}
+
+done_msg() {
+  printf '%s, size %s\n' "$(family_now)" "$(size_now)"
+  "$HERE/theme" reload   # Alacritty watches its config and needs no nudge
+}
+
+list() {
+  local name family cask about now mark
+  now=$(family_now)
+  {
+    printf 'T\tFonts\tactive: %s, size %s\n' "$now" "$(size_now)"
+    printf 'S\tSwitch\n'
+    printf 'K\tfont NAME\tuse a font from the list; offers to install it\n'
+    printf 'K\tfont size 15\tchange the size\n'
+    printf 'K\tfont install\tdownload every missing font, or name the ones you want\n'
+    printf 'K\tfont "Some Font"\tany other installed font, by its full name\n'
+    while IFS='|' read -r name family cask about; do
+      if [[ $name == '# '* ]]; then printf 'S\t%s\n' "${name#\# }"; continue; fi
+      mark=''
+      if [[ $family == "$now" ]]; then mark=' (active)'
+      elif installed "$family"; then mark=' (installed)'; fi
+      printf 'K\t%s\t%s%s\n' "$name" "$about" "$mark"
+    done <<<"$FONTS"
+    printf 'N\tWhat each one looks like: https://www.programmingfonts.org\n'
+  } | "$HERE/cheatsheet-render"
+}
+
+set_font() {
+  local want=$1 row name family cask about reply
+  row=$(awk -F'|' -v n="$want" 'NF > 1 && $1 == n' <<<"$FONTS")
+  if [[ -n $row ]]; then
+    IFS='|' read -r name family cask about <<<"$row"
+  else
+    family=$want cask=''
+  fi
+
+  if ! installed "$family"; then
+    [[ -n $cask ]] || die "no font called '$family' is installed (run: font)"
+    command -v brew >/dev/null || die "$family is not installed; get it from https://www.nerdfonts.com"
+    read -r -p "$family is not installed. Install it with Homebrew? [y/N] " reply || reply=n
+    [[ $reply == [yY]* ]] || die 'nothing changed'
+    brew install --cask "$cask"
+    installed "$family" || die "installed $cask, but '$family' was not found; nothing changed"
+  fi
+
+  case "$family" in *['"\']*) die 'font names cannot contain quotes or backslashes' ;; esac
+  replace "$GHOSTTY" 'font-family = ' "font-family = $family"
+  replace "$ALACRITTY" 'family = ' "family = \"$family\""
+  done_msg
+  [[ $family == *Nerd* || $family == *' NF' ]] \
+    || echo 'Note: this is not a Nerd Font, so some icons may look off or be missing.'
+}
+
+install_fonts() {
+  local name family cask about want casks=()
+  for want in "$@"; do
+    awk -F'|' -v n="$want" 'NF > 1 && $1 == n { f = 1 } END { exit !f }' <<<"$FONTS" \
+      || die "no font called '$want' in the list (run: font)"
+  done
+  while IFS='|' read -r name family cask about; do
+    [[ -n $cask ]] || continue                              # section title, or ships with macOS
+    [[ $# -eq 0 || " $* " == *" $name "* ]] || continue
+    installed "$family" || casks+=("$cask")
+  done <<<"$FONTS"
+  (( ${#casks[@]} )) || { echo 'nothing to download, already installed'; return; }
+  command -v brew >/dev/null || die 'this needs Homebrew; or get them from https://www.nerdfonts.com'
+  echo "downloading ${#casks[@]} with Homebrew: ${casks[*]}"
+  brew install --cask "${casks[@]}"
+}
+
+set_size() {
+  [[ ${1:-} =~ ^[0-9]+(\.[0-9]+)?$ ]] || die 'usage: font size 15'
+  awk -v n="$1" 'BEGIN { exit !(n >= 6 && n <= 72) }' || die 'size must be between 6 and 72'
+  replace "$GHOSTTY" 'font-size = ' "font-size = $1"
+  replace "$ALACRITTY" 'size = ' "size = $1"
+  done_msg
+}
+
+case "${1:-}" in
+  ''|list|ls)     list ;;
+  -h|--help|help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+  size)           set_size "${2:-}" ;;
+  install)        shift; install_fonts "$@" ;;
+  *)              set_font "$1" ;;
+esac

@@ -29,13 +29,30 @@ cannot supply it.
 
 Installed: `JetBrainsMono Nerd Font` (via `brew install --cask font-jetbrains-mono-nerd-font`).
 
+### Switching font
+
+```zsh
+font                 # list the fonts (same as font-commands)
+font fira-code       # switch both terminals; offers to install it if missing
+font size 15         # change the size
+font install         # download every font in the list that is missing
+font install hack    # or just the ones you name
+font "PT Mono"       # any installed font, by its full name
+```
+
+Ghostty and Alacritty both pick up the change straight away. (On Ghostty older
+than 1.4, press ++cmd+shift+comma++.) Downloads come from
+Homebrew. To offer another font, add a line to
+`FONTS` in `scripts/font`. The command edits these lines, so a switch shows up in
+`git diff`:
+
 === "Ghostty"
 
     `~/.config/ghostty/config`:
 
     ```ini
     font-family = JetBrainsMono Nerd Font
-    font-size = 13.5
+    font-size = 15
     adjust-cell-height = 8%
     font-thicken = true
     ```
@@ -44,7 +61,7 @@ Installed: `JetBrainsMono Nerd Font` (via `brew install --cask font-jetbrains-mo
     clipping descenders, which is what `[font.offset]` was approximating in
     Alacritty. `ghostty +list-fonts` shows what is actually available.
 
-    Reload with ⌘⇧, — Ghostty has no CLI reload.
+    After a hand edit, reload with ⌘⇧,.
 
 === "Warp"
 

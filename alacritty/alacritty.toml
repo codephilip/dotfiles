@@ -58,7 +58,7 @@ option_as_alt = "OnlyLeft"
 # FONT
 # =========================
 [font]
-size = 13.5
+size = 15
 
 [font.normal]
 family = "JetBrainsMono Nerd Font"
