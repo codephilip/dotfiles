@@ -36,17 +36,11 @@ THEME_GREY="#565f89"        # comments, autosuggestions, dim UI
 THEME_ORANGE="#ff9e64"      # prompt command timer
 THEME_ACCENT="#bb9af7"      # prompt git branch
 
-# --- Prompt segment surfaces -----------------------------
-# Backgrounds for the powerline segments in zsh/prompt.zsh. Adjacent
-# segments must differ or the separator between them is invisible.
-#
-# Both are real theme surfaces (bg_highlight and bg_visual) rather than
-# invented colours, and both are deliberately dark: a powerline segment
-# is an opaque cell, so it punches a solid strip through Ghostty's blur.
-# Keeping them close to THEME_BG makes that strip read as a slightly
-# raised surface instead of a bright bar across the glass.
-THEME_SURFACE="#292e42"     # path segment
-THEME_SURFACE_ALT="#3b4261" # git segment
+# --- Raised surfaces -------------------------------------
+# Used by the k9s skin: breadcrumb background and borders. Both are real
+# theme colours (bg_highlight and bg_visual).
+THEME_SURFACE="#292e42"
+THEME_SURFACE_ALT="#3b4261"
 
 # --- ANSI normal -----------------------------------------
 THEME_BLACK="#15161e"

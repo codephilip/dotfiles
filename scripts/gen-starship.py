@@ -110,7 +110,8 @@ ANSI_PALETTE = dict(
     red="bright-red", magenta="bright-purple", orange="yellow",
 )
 
-PALETTE_DIR = "/Users/phil/.config/theme/palettes"
+CONFIG = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+PALETTE_DIR = os.path.join(CONFIG, "theme", "palettes")
 
 
 def palette_from_sh(path):
@@ -186,11 +187,8 @@ HEADER = '''# =========================================================
 # ---------------------------------------------------------
 # Cost
 #
-# ~17ms per prompt here against ~9ms for the hand-rolled zsh/prompt.zsh
-# it replaced, plus ~5ms of `starship init` per shell start. That is the
-# price of the language-version chips, which stat the directory looking
-# for marker files. A deliberate trade for the icons -- prompt.zsh is
-# kept as the fast fallback.
+# ~17ms per prompt in a git repo, plus ~5ms of `starship init` per shell
+# start. Most of it is git_status and git_branch.
 #
 # scan_timeout and command_timeout bound the damage on a slow or network
 # filesystem, where those stats are what would hang the prompt.
@@ -267,7 +265,7 @@ vicmd_symbol = "[{L}](bold yellow)"
     A('''
 # --- Directory -------------------------------------------
 # Unbracketed and bold, so the thing you most need to read is the thing
-# that stands out. truncation_length = 4 matches what zsh/prompt.zsh did.
+# that stands out.
 #
 # truncate_to_repo is off on purpose: this repo IS ~/.config, so
 # truncating to the repo root would collapse every path to the one
@@ -343,8 +341,7 @@ style = "bold red"
     # --- duration --------------------------------------------------
     A('''
 # --- Command duration ------------------------------------
-# Only past 2s -- the same threshold prompt.zsh used, so the prompt stays
-# quiet for the hundreds of fast commands.
+# Only past 2s, so the prompt stays quiet for the hundreds of fast commands.
 [cmd_duration]
 format = "{CHIP}"
 style = "bold orange"
@@ -464,7 +461,7 @@ disabled = false
         assert "bg:" not in line, (
             "line %d sets a background, which would break Ghostty's blur: %s"
             % (lineno, line))
-    io.open("/Users/phil/.config/starship.toml", "w", encoding="ascii").write(text)
+    io.open(os.path.join(CONFIG, "starship.toml"), "w", encoding="ascii").write(text)
     print("wrote starship.toml (%d bytes, pure ASCII)" % len(text))
 
 

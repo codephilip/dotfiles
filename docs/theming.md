@@ -281,6 +281,9 @@ is why switching needs a restart rather than a `:Lazy sync`.
 
 ### The prompt
 
+This describes our own prompt. `prompt <name>` replaces it with a starship preset,
+which does not follow the theme; see [Shell](shell/index.md#switching-style).
+
 starship, in the **bracketed-segments** style with **nerd-font-symbols**
 icons:
 
@@ -322,10 +325,7 @@ Two properties are load-bearing here:
     `memory_usage.palette`. It lives in the header for that reason.
 
 It costs ~17ms per prompt inside a git repo and ~5ms outside one, plus
-~5ms of `starship init` per shell. `zsh/prompt.zsh`, the hand-rolled
-pure-zsh prompt it replaced, does the same job in ~9ms and is kept
-working as the fast fallback — `.zshrc` has a commented line to switch
-back.
+~5ms of `starship init` per shell.
 
 `starship timings` attributes ~11ms of that to `git_status` and
 `git_branch`. The toolchain chips are under 1ms each, so trimming them
