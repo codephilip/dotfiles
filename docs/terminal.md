@@ -1,7 +1,8 @@
 # Terminal
 
 Three emulators are installed. **Ghostty is the daily driver**
-(`ghostty/config`); Alacritty is the portable fallback; Warp is still on
+(`ghostty/config`); Alacritty is the portable fallback and the only one used on
+[Windows](windows.md); Warp is still on
 disk but no longer configured against.
 
 Alacritty is styled to match Ghostty: the same palette, opacity, blur,
@@ -82,16 +83,9 @@ If these render as boxes, the font is not active:
 
 ## Theme
 
-Alacritty is themed **Tokyo Night**. Neovim uses **Catppuccin Mocha** with a
-transparent background, so the terminal's background and opacity show through.
-starship matches Tokyo Night so the prompt and editor agree.
-
-| Surface | Palette |
-|---|---|
-| Alacritty background | `#1a1b26` |
-| starship | Tokyo Night |
-| Neovim | Catppuccin Mocha, transparent |
-| This site | Tokyo Night / Tokyo Night Day |
+Both terminals, the prompt, Neovim and the CLI tools take their colours from one
+palette. `theme` shows the active one and `theme <name>` switches it; see
+[Theming](theming.md).
 
 ## Key repeat
 
@@ -140,8 +134,9 @@ defaults delete -g ApplePressAndHoldEnabled
 
 ## Key bindings
 
-The terminals add exactly one key binding, so muscle memory transfers to a
-vanilla install. Ghostty's stock set is long and macOS-native; the ones worth
+Ghostty adds exactly one key binding, so muscle memory transfers to a vanilla
+install. Alacritty adds the same one, plus the word and line jumps Ghostty has
+by default. Ghostty's stock set is long and macOS-native; the ones worth
 knowing are below. `ghostty +list-keybinds --default` prints all of them.
 
 === "Ours"
@@ -178,7 +173,8 @@ knowing are below. `ghostty +list-keybinds --default` prints all of them.
     | ++cmd+enter++ | Fullscreen |
 
     ++alt+left++ / ++alt+right++ move by word, and ++cmd+left++ /
-    ++cmd+right++ jump to the start / end of the line.
+    ++cmd+right++ jump to the start / end of the line. `alacritty.toml` binds
+    the same keys, plus ++cmd+backspace++ to delete to the start of the line.
 
 Ghostty splits and tmux panes overlap. Use tmux on anything you might SSH
 into or want to detach from; Ghostty splits are fine for a quick side-by-side

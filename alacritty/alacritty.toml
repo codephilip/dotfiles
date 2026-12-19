@@ -2,8 +2,9 @@
 # Alacritty — fallback terminal
 #
 # Ghostty is the daily driver (see ghostty/config); Alacritty is kept
-# because it is the one that works everywhere, including over X
-# forwarding and on Linux. It is styled to match Ghostty -- same
+# because it is the one that works everywhere: Linux, X forwarding, and
+# Windows, where it is the only terminal (Ghostty has no build there;
+# see scripts/windows-setup). It is styled to match Ghostty -- same
 # palette, glass, padding, font and cursor -- so switching between the
 # two is not a visual jump. Keep the two in step when changing either.
 #
@@ -32,7 +33,7 @@ live_config_reload = true
 # =========================
 [window]
 padding = { x = 14, y = 12 }
-dynamic_padding = false
+dynamic_padding = true            # spread leftover space evenly, like window-padding-balance
 decorations = "buttonless"
 startup_mode = "Windowed"
 
@@ -83,7 +84,8 @@ y = 0
 # CURSOR
 # =========================
 [cursor]
-blink_interval = 500
+blink_interval = 600
+blink_timeout = 0                 # never stop blinking; the default gives up after 5s
 thickness = 0.18
 
 [cursor.style]
@@ -122,3 +124,30 @@ hide_when_typing = true
 key = "Return"
 mods = "Shift"
 chars = "\u001B\r"
+
+# Word and line movement. Ghostty ships these as defaults; Alacritty
+# sends sequences zsh has no binding for.
+[[keyboard.bindings]]
+key = "ArrowLeft"
+mods = "Alt"
+chars = "\u001Bb"
+
+[[keyboard.bindings]]
+key = "ArrowRight"
+mods = "Alt"
+chars = "\u001Bf"
+
+[[keyboard.bindings]]
+key = "ArrowLeft"
+mods = "Command"
+chars = "\u0001"
+
+[[keyboard.bindings]]
+key = "ArrowRight"
+mods = "Command"
+chars = "\u0005"
+
+[[keyboard.bindings]]
+key = "Back"
+mods = "Command"
+chars = "\u0015"
