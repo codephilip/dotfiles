@@ -28,13 +28,39 @@ vm delete -f kali            # throw it away; ~/vms/kali is kept
 vm new kali kali-full -p "kali-linux-headless nuclei subfinder"
 ```
 
+The first word is the recipe, the second is just a name for the VM. Only `-p`
+changes what's installed: `vm new kali kali-full` without it is a basic Kali
+called `kali-full`.
+
 `-p` replaces the recipe's default list. To add to an existing VM:
 
 ```bash
 vm stop kali-full
 vm edit kali-full --set '.param.packages += " wfuzz"'
-vm start kali-full
+vm start kali-full --timeout=30m
 ```
+
+## Memory on each Mac
+
+Both recipes are set to 4 GB of RAM, whichever Mac they run on.
+Keep all running VMs together to about half the Mac's RAM:
+
+| Mac's RAM | For all running VMs | In practice |
+|---|---|---|
+| 8 GB (the M1 MacBook Air) | 4 GB | One VM at a time |
+| 16 GB | 8 GB | Two VMs, or one raised to 8 GB |
+| 24 GB | 12 GB | Three VMs, or one at 8 GB and one at 4 GB |
+| 32 GB or more | 16 GB or more | Four VMs, or two raised to 8 GB |
+
+To give one VM more on a bigger Mac:
+
+```bash
+vm stop kali
+vm edit kali --memory 8      # in GB
+vm start kali
+```
+
+`lima-commands --full` shows how to check what a Mac has.
 
 ## What is kept where
 

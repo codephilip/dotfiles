@@ -22,7 +22,7 @@ s() { printf 'S\t%s\n' "$1"; }
 
   s 'Create'
   k 'vm new kali' 'create and start a VM from lima/kali.yaml'
-  k 'vm new kali lab' 'same recipe, named lab'
+  k 'vm new kali lab' 'same VM contents, just named lab'
   k 'vm new kali lab -p "a b"' 'with these apt packages instead'
 
   s 'Use'
@@ -35,6 +35,7 @@ s() { printf 'S\t%s\n' "$1"; }
 
   s 'Change'
   k 'vm edit NAME' 'change CPU, memory or packages (stop it first)'
+  k 'vm edit NAME --memory 8' 'set its RAM to 8 GB (stop it first)'
   k 'vm clone NAME NEW' 'copy a VM (stop it first)'
   k 'vm delete -f NAME' 'delete the VM; ~/vms/NAME is kept'
 

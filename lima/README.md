@@ -26,6 +26,58 @@ vm sh kali
 `vm new`, `vm sh` and `vm recipes` are ours. Anything else goes straight to
 `limactl`, so `vm edit`, `vm clone` and `vm --version` work too.
 
+## How `vm new` works
+
+```
+vm new kali kali-full -p "kali-linux-headless nuclei subfinder"
+       │    │         └ apt packages, replacing the recipe's list (optional)
+       │    └ name for this VM (optional, defaults to the recipe's name)
+       └ recipe: lima/kali.yaml
+```
+
+**The name doesn't affect what gets installed.** `vm new kali kali-full`
+without `-p` is the same basic Kali as `vm new kali`, under another name.
+
+It downloads the image if it isn't cached, creates `~/vms/<name>`, then boots
+the VM and installs the packages. Each VM has its own disk, so one recipe can
+make several.
+
+Forgot `-p`? Add the packages to the VM you have. They install on the next boot:
+
+```bash
+vm stop kali-full
+vm edit kali-full --set '.param.packages += " kali-linux-headless nuclei subfinder"'
+vm start kali-full --timeout=30m
+```
+
+## How much memory (RAM) to give a VM
+
+A recipe's `memory:` is the most RAM each VM can use while it runs. Both
+recipes are set to 4 GB **on every Mac**; nothing adjusts to the machine. Keep all running VMs together to about half the Mac's RAM:
+
+| Mac's RAM | For all running VMs | In practice |
+|---|---|---|
+| 8 GB (the M1 MacBook Air) | 4 GB | One VM at a time |
+| 16 GB | 8 GB | Two VMs, or one raised to 8 GB |
+| 24 GB | 12 GB | Three VMs, or one at 8 GB and one at 4 GB |
+| 32 GB or more | 16 GB or more | Four VMs, or two raised to 8 GB |
+
+Stopped VMs use disk but no RAM. To see what a Mac has (`mac-mini-1`, say),
+run this on it:
+
+```bash
+echo "$(($(sysctl -n hw.memsize) / 1073741824)) GB RAM, $(sysctl -n hw.ncpu) cores"
+df -h ~                      # free disk: the full Kali toolset needs about 10 GB
+```
+
+To change one VM without touching the recipe:
+
+```bash
+vm stop kali
+vm edit kali --memory 8      # in GB; --cpus 2 works the same way
+vm start kali
+```
+
 ## Recipes
 
 | File | What it is |

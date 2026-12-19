@@ -16,7 +16,8 @@ images:
   arch: aarch64
 
 cpus: 4
-memory: 6GiB
+# Sized for an 8 GB Mac. On a bigger one: vm edit NAME --memory 8 (see README.md)
+memory: 4GiB
 disk: 60GiB
 
 user:
