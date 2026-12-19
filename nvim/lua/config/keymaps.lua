@@ -46,7 +46,7 @@ map("v", "<", "<gv", { desc = "Indent left" })
 map("v", ">", ">gv", { desc = "Indent right" })
 
 -- Paste over a selection without clobbering the unnamed register
-map("v", "p", '"_dP', { desc = "Paste without yanking" })
+map("v", "p", "P", { desc = "Paste without yanking" })
 
 -- Diagnostics
 map("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Line diagnostics" })

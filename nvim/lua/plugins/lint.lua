@@ -1,11 +1,11 @@
 -- =========================================================
 -- nvim-lint — async linters for the things LSP doesn't cover.
 --
--- Linters are NOT auto-installed. nvim-lint raises an error for a missing
--- binary, so try_lint() below filters to linters that are actually on
--- $PATH — listing one you haven't installed is harmless. Install the ones
--- you want with `:Mason` (shellcheck, markdownlint, golangci-lint,
--- hadolint, yamllint…) or via brew.
+-- hadolint, yamllint, golangci-lint and tflint are auto-installed by the
+-- TOOLS list in lsp.lua; shellcheck and markdownlint are not (use `:Mason`
+-- or brew). nvim-lint raises an error for a missing binary, so try_lint()
+-- below filters to linters that are actually on $PATH — listing one you
+-- haven't installed is harmless.
 -- =========================================================
 
 return {

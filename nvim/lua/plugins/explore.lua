@@ -108,9 +108,6 @@ return {
   -- plugin for getting oriented in a large unfamiliar source file.
   {
     "stevearc/aerial.nvim",
-    -- master requires Neovim 0.12; this is the maintained 0.11 branch.
-    -- Drop the pin once you're on 0.12.
-    branch = "nvim-0.11",
     cmd = { "AerialToggle", "AerialOpen", "AerialNavToggle" },
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = {

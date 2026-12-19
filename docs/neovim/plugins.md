@@ -158,7 +158,7 @@ also on `main`, which has no keymap tables, so every map is written out in
 | `ab` / `ib` | Block |
 | `a/` | Comment |
 | `]f` `[f` / `]F` `[F` | Next / prev function start / end |
-| `]c` `[c` / `]C` `[C` | Next / prev class start / end. **Shadows diff-mode `]c`**, see [Known clashes](#known-clashes) |
+| `]c` `[c` / `]C` `[C` | Next / prev class start / end. In a diff window `]c` / `[c` fall back to Vim's next / previous change |
 | ++space++ ++c++ ++p++ / ++shift+p++ | Swap parameter with next / previous |
 
 Moves set the jumplist, so ++ctrl+o++ brings you back.
@@ -671,7 +671,6 @@ maps, not from guessing.
 
 | Where | Key | What happens | Workaround |
 |---|---|---|---|
-| Any diff window (diffview, `:Gitsigns diffthis`, `nvim -d`) | `]c` / `[c` | treesitter-textobjects' global "next class" wins over Vim's "next change" | `]h` / `[h` in buffers gitsigns is attached to; otherwise ++tab++ between files in diffview |
 | octo PR buffer | ++space++ ++r++ ++r++ / ++c++ / ++l++ | octo's buffer-local reactions (🚀 😕 😄) beat the global review keys | Use those from a normal buffer, or ++space++ ++v++ ++r++ (octo's own resume) |
 | diffview / octo review | ++space++ ++e++ / ++space++ ++b++ | Focus / toggle *their* file panel instead of nvim-tree / buffer keys | Intended. Leave the view to get the global ones back |
 | diffview merge tool | ++space++ ++c++ ++o++ etc. | Conflict choices shadow ++space++ ++c++ ++shift+o++ (aerial nav) and friends | Intended |
@@ -682,7 +681,6 @@ maps, not from guessing.
 |---|---|---|
 | `nvim-treesitter` | `branch = "main"` | The rewrite for Neovim 0.12; `master` is frozen and breaks on 0.12 |
 | `nvim-treesitter-textobjects` | `branch = "main"` | Must match the above |
-| `aerial.nvim` | `branch = "nvim-0.11"` | Compatibility branch. **Now stale:** this machine runs 0.12.5 and the spec comment says to drop the pin on 0.12 |
 | `blink.cmp` | `version = "1.*"` | Prebuilt binary; v2 is still breaking |
 
 ## Deliberately absent

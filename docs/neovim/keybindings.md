@@ -198,7 +198,7 @@ All ours (treesitter text objects and aerial), except `an` / `in`: Neovim
 | `vab` / `vib` | Select a block |
 | `va/` | Select a comment |
 | `]f` / `[f`, `]F` / `[F` | Next / previous function start, end |
-| `]c` / `[c`, `]C` / `[C` | Next / previous class start, end |
+| `]c` / `[c`, `]C` / `[C` | Next / previous class start, end (in a diff window `]c` / `[c` jump to the next / previous change) |
 | `[[` / `]]` | Previous / next symbol (aerial) |
 | `[x` | Jump up to the enclosing context |
 | `an` / `in` (visual) | *Stock:* select the parent / child syntax node |

@@ -87,7 +87,7 @@ local function goto_source()
 end
 
 -- Non-server tools Mason installs on start: the formatters conform.nvim
--- runs (lua/plugins/format.lua) and Copilot's server (lua/plugins/ai.lua).
+-- runs (lua/plugins/format.lua), linters and Copilot's server (lua/plugins/ai.lua).
 -- Already-installed ones are skipped.
 local TOOLS = {
   "copilot-language-server",
@@ -97,6 +97,11 @@ local TOOLS = {
   "ruff",
   "stylua",
   "shfmt",
+  -- Linters run by lua/plugins/lint.lua
+  "hadolint",
+  "yamllint",
+  "golangci-lint",
+  "tflint",
 }
 
 local function ensure_tools()

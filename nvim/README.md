@@ -209,7 +209,7 @@ git log -p HEAD..origin/HEAD | grep -nE 'vim\.fn\.system|io\.popen|os\.execute|j
 ```
 
 (`origin/HEAD` is the plugin's default branch, which is right for unpinned plugins.
-For a branch-pinned one, use that branch instead, e.g. `origin/nvim-0.11` for aerial.)
+For a branch-pinned one, use that branch instead, e.g. `origin/main` for nvim-treesitter.)
 
 Those calls are the red flags: running shell commands, network access,
 decoding hidden strings, and reading secrets. Some plugins use them
@@ -250,8 +250,6 @@ that has no reason for it.
 - `nvim-treesitter` and `nvim-treesitter-textobjects` → `branch = "main"`, the
   rewrite for Neovim 0.12 (`master` is frozen and breaks on 0.12).
 - `blink.cmp` → `version = "1.*"` (prebuilt binary; v2 is still making breaking changes).
-- `aerial.nvim` → `branch = "nvim-0.11"`. **Stale:** this machine runs 0.12, so the
-  pin can go. That's the outstanding maintenance job.
 
 codediff downloads a prebuilt diff library from its GitHub releases on first use
 and after updates. Vet its updates like any plugin's.
@@ -260,10 +258,10 @@ and after updates. Vet its updates like any plugin's.
 
 - **Comment.nvim was intentionally left out** — Neovim 0.10+ ships `gc`/`gcc`
   commenting natively, so it would be dead weight.
-- **Formatters are auto-installed** (the `TOOLS` list in `lua/plugins/lsp.lua`,
-  with Copilot's server); **linters are not**. `nvim-lint` is wired to skip any
-  linter whose binary isn't on `$PATH`, so the list in `lint.lua` is safe even if
-  you've installed none of them. Add the ones you want via `:Mason` (`<leader>cm`).
+- **Formatters and most linters are auto-installed** (the `TOOLS` list in
+  `lua/plugins/lsp.lua`, with Copilot's server). `shellcheck` and `markdownlint`
+  are not in that list, so a new machine needs them from brew or `:Mason`
+  (`<leader>cm`). `nvim-lint` skips any linter whose binary isn't on `$PATH`.
 - TypeScript runs **vtsls** (not ts_ls) for go-to-source-definition, and Python runs
   **basedpyright** (not pyright) because pyright has no inlay hints. It is set
   to pyright's `standard` checking, so it shows no more warnings than pyright did.

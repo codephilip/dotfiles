@@ -37,6 +37,19 @@ local function move(fn, query)
   end
 end
 
+-- In a diff window (diffview, CodeDiff, :diffsplit) ]c / [c keep Vim's own
+-- meaning, "next / previous change"; elsewhere they jump between classes.
+local function diff_or_move(diff_key, fn, query)
+  local jump = move(fn, query)
+  return function()
+    if vim.wo.diff then
+      vim.cmd.normal({ vim.v.count1 .. diff_key, bang = true })
+    else
+      jump()
+    end
+  end
+end
+
 local function swap(fn, query)
   return function()
     require("nvim-treesitter-textobjects.swap")[fn](query)
@@ -106,11 +119,11 @@ return {
 
       -- Jump between functions/classes without leaving normal mode.
       { "]f", move("goto_next_start", "@function.outer"), mode = { "n", "x", "o" }, desc = "Next function start" },
-      { "]c", move("goto_next_start", "@class.outer"), mode = { "n", "x", "o" }, desc = "Next class start" },
+      { "]c", diff_or_move("]c", "goto_next_start", "@class.outer"), mode = { "n", "x", "o" }, desc = "Next class start (next change in diff)" },
       { "]F", move("goto_next_end", "@function.outer"), mode = { "n", "x", "o" }, desc = "Next function end" },
       { "]C", move("goto_next_end", "@class.outer"), mode = { "n", "x", "o" }, desc = "Next class end" },
       { "[f", move("goto_previous_start", "@function.outer"), mode = { "n", "x", "o" }, desc = "Prev function start" },
-      { "[c", move("goto_previous_start", "@class.outer"), mode = { "n", "x", "o" }, desc = "Prev class start" },
+      { "[c", diff_or_move("[c", "goto_previous_start", "@class.outer"), mode = { "n", "x", "o" }, desc = "Prev class start (prev change in diff)" },
       { "[F", move("goto_previous_end", "@function.outer"), mode = { "n", "x", "o" }, desc = "Prev function end" },
       { "[C", move("goto_previous_end", "@class.outer"), mode = { "n", "x", "o" }, desc = "Prev class end" },
 
