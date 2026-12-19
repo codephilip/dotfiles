@@ -74,11 +74,45 @@ Starting settings for a Kali desktop:
 | CPU cores | 4 | 4 | Leaves the rest for macOS |
 | Disk | 64 GB | 64 GB | Room for the tools, captures and wordlists |
 | Network | Shared Network | Shared Network | NAT, like the Lima recipe. Bridged puts the VM on the LAN |
+| Hardware OpenGL acceleration | Off | Off | Leave it unticked during setup. With it on, the Kali installer stops at a blank screen |
 
 These are starting points, not requirements. Memory and CPU are easy to change
 later with the VM shut down; growing the disk also means resizing the partition
 inside Linux, so be generous there. Keep the memory of all running VMs, Lima's
 included, to about half of the Mac's.
+
+To create it:
+
+1. **Virtualize → Other**, then pick the ISO as the boot image. The file name
+   should end in `installer-arm64.iso`.
+2. Leave **hardware OpenGL acceleration** unticked, and use the settings above.
+3. Start the VM and go through the installer.
+4. At software selection, keep **Kali desktop environment**, **Xfce** and the
+   **default** tools ticked. Xfce is Kali's default and the lightest desktop;
+   GNOME and KDE Plasma are slower without graphics acceleration. Space ticks
+   an item, Tab moves to Continue.
+5. When it finishes and restarts, **clear the ISO or the installer opens
+   again**. Shut the VM down, select it in UTM's main window, scroll to
+   **CD/DVD**, click the ISO's name and choose **Clear**. Then press play.
+
+!!! warning "Back at the installer after installing?"
+    Don't reinstall. Kali is on the disk, but the VM boots the ISO first, and
+    restarting doesn't eject it. Do step 5.
+
+[Kali's UTM guide](https://www.kali.org/docs/virtualization/install-utm-guest-vm/)
+installs through a Serial device instead. That wasn't needed here with
+acceleration off.
+
+### If the installer misbehaves
+
+| Problem | Try |
+|---|---|
+| Blank screen with a flashing `-` | Acceleration was left on. Shut down, then under **Edit → Display** change `virtio-gpu-gl-pci` to `virtio-gpu-pci` |
+| Still blank | Choose **Install**, not **Graphical install**. Failing that, under **Edit → Devices → New**, add a **Serial** device and install through its text window. Remove it afterwards |
+| Installer starts again after it finished | Clear the ISO (step 5). If it still happens, check you opened the right VM: failed attempts stay in UTM's list, and one with the ISO added as its hard disk always opens the installer |
+| Won't boot at all | Check the ISO is `arm64`, not `amd64` |
+
+Keep **Virtualize** on throughout. It is separate from OpenGL acceleration.
 
 For one or two GUI tools, such as Burp Suite or Wireshark, run them on the Mac
 and keep Kali in Lima.
