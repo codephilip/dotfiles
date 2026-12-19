@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# rg-commands — cheat sheet for ripgrep (rg), which searches inside files.
+# To find a file by its name, see fzf-commands.
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+case "${1:-}" in
+  -h|--help) sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+
+k() { printf 'K\t%s\t%s\n' "$1" "$2"; }
+s() { printf 'S\t%s\n' "$1"; }
+
+{
+  printf 'T\trg (ripgrep)\tsearch inside files; fzf-commands finds by name\n'
+
+  s 'Search'
+  k 'rg foo' 'every line with foo, in this folder and below'
+  k 'rg foo docs/' 'only in docs/'
+  k "rg 'foo|bar'" 'either one (patterns are regular expressions)'
+  k "rg -F 'a.b('" 'plain text, not a regular expression'
+  k 'CMD | rg foo' 'filter the output of a command'
+
+  s 'Match'
+  k 'rg -i foo' 'ignore case'
+  k 'rg -S foo' 'ignore case unless you type a capital'
+  k 'rg -w foo' 'whole words only'
+  k 'rg -v foo' 'lines without foo'
+
+  s 'Which files'
+  k 'rg -t py foo' 'only Python files (rg --type-list for the names)'
+  k "rg -g '*.md' foo" 'only names that match'
+  k "rg -g '!*.md' foo" 'skip names that match'
+  k 'rg --hidden foo' 'include dotfiles'
+  k 'rg -uu foo' 'include dotfiles and ignored files'
+
+  s 'Output'
+  k 'rg -l foo' 'file names only'
+  k 'rg -c foo' 'number of matching lines per file'
+  k 'rg -C 3 foo' 'with 3 lines around each match'
+  k 'rg -o foo' 'only the part that matched'
+
+  s 'Together'
+  k 'rg -l foo | fzf' 'pick one of the files that contain foo'
+  k 'nvim, then Space /' 'live search with a preview'
+
+  s 'When to use plain grep'
+  k 'grep -rn foo .' 'on a machine without rg; -rn adds subfolders and line numbers'
+
+  printf 'N\trg skips dotfiles, binary files and whatever .gitignore lists; grep does not.\n'
+} | "$HERE/cheatsheet-render"

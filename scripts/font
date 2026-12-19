@@ -2,10 +2,11 @@
 # font — pick the terminal font, for Ghostty and Alacritty together.
 #
 #   font                  the fonts to choose from, and the one in use
+#   font now              just the font and size in use
 #   font pick             choose from a list, previewing live in this terminal
 #   font NAME             switch to it, offering to install it if needed
 #   font "Some Font"      any installed font, by its full name
-#   font size 15          change the size
+#   font size 15          change the size; without a number, print it
 #   font install          download every font in the list that is missing
 #   font install NAME...  download just these
 #
@@ -91,8 +92,10 @@ write_family() {
   replace "$ALACRITTY" 'family = ' "family = \"$1\""
 }
 
+now() { printf '%s, size %s\n' "$(family_now)" "$(size_now)"; }
+
 done_msg() {
-  printf '%s, size %s\n' "$(family_now)" "$(size_now)"
+  now
   "$HERE/theme" reload   # Alacritty watches its config and needs no nudge
 }
 
@@ -102,6 +105,7 @@ list() {
   {
     printf 'T\tFonts\tactive: %s, size %s\n' "$now" "$(size_now)"
     printf 'S\tSwitch\n'
+    printf 'K\tfont now\tjust the font and size in use\n'
     printf 'K\tfont pick\tchoose from a list with a live preview; Esc cancels\n'
     printf 'K\tfont NAME\tuse a font from the list; offers to download it\n'
     printf 'K\tfont size 15\tchange the size\n'
@@ -210,6 +214,7 @@ install_fonts() {
 }
 
 set_size() {
+  [[ $# -gt 0 ]] || { size_now; return; }
   [[ ${1:-} =~ ^[0-9]+(\.[0-9]+)?$ ]] || die 'usage: font size 15'
   awk -v n="$1" 'BEGIN { exit !(n >= 6 && n <= 72) }' || die 'size must be between 6 and 72'
   replace "$GHOSTTY" 'font-size = ' "font-size = $1"
@@ -219,11 +224,12 @@ set_size() {
 
 case "${1:-}" in
   ''|list|ls)     list ;;
-  -h|--help|help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h|--help|help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+  now|current)    now ;;
   pick)           pick ;;
   _preview)       write_family "$2"; "$HERE/theme" reload >/dev/null ;;   # used by pick
   _sample)        sample "$2" ;;
-  size)           set_size "${2:-}" ;;
+  size)           shift; set_size "$@" ;;
   install)        shift; install_fonts "$@" ;;
   *)              set_font "$1" ;;
 esac

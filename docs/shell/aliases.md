@@ -146,6 +146,7 @@ Stock `rm` does **not** ask. On a server, `rm -i` is yours to remember.
 | `theme` / `theme list` | Show the active theme / list the available ones |
 | `theme next` | Cycle to the next theme |
 | `font pick` | Choose a font from a list, previewed live in the terminal |
+| `font now` | Print the font and size in use |
 | `font <name>` | Switch the font in Ghostty and Alacritty. `font` lists them, `font size 15` changes the size |
 | `prompt <name>` | Switch the prompt to a starship preset. `prompt` lists them, `prompt reset` goes back to ours |
 
@@ -167,6 +168,8 @@ and one key notation (`Ctrl+a c`, `Alt+j`, `Space ff`), drawn by
 | `lima-commands` | the `vm` commands, plus the recipes and VMs on this machine |
 | `starship-commands` | the prompt styles `starship` ships, and which one is active. Plain `prompt` shows it too |
 | `font-commands` | the fonts `font` can switch to, which are installed, and the one in use. Plain `font` shows it too |
+| `fzf-commands` | fzf keys and search syntax, plus the functions in `zsh/.zshrc` that use fzf |
+| `rg-commands` | searching inside files with ripgrep. Written by hand, reads no config |
 
 A new alias needs no other change: a short comment after a blank line in an
 aliases file (`# Get`) starts a section. A tmux binding shows its `-N` note, a

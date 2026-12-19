@@ -165,7 +165,7 @@ keymap shows up without editing anything (add `--full` for the long notes):
 
 ```bash
 git-commands  kube-commands  tmux-commands  nvim-commands  herdr-commands  lima-commands
-starship-commands  font-commands
+starship-commands  font-commands  fzf-commands  rg-commands
 ```
 
 Long-form references from `command-cheatsheets/`, rendered with `bat`:

@@ -108,6 +108,7 @@ tmux theme pick      # tmux status line styles: CPU, RAM, user@host, k8s, AWS…
 git-commands         # keys and aliases, read live from the config. Also:
                      #   kube- tmux- nvim- herdr- lima-commands (--full: the long notes)
                      #   starship- font-commands list the prompt styles and fonts
+                     #   fzf- rg-commands    find by name, search inside files
                      #   zsh- vim- docker- theme-commands print a bat cheatsheet
 ```
 
@@ -116,6 +117,7 @@ git-commands         # keys and aliases, read live from the config. Also:
 ```bash
 font pick                   # choose from a list, previewed live  ← start here
 font                        # list the fonts (also: font-commands)
+font now                    # just the font and size in use
 font fira-code              # switch Ghostty and Alacritty, installing it if needed
 font size 15                # change the size
 font install                # new machine: download every font in the list

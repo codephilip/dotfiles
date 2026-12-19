@@ -34,6 +34,7 @@ Installed: `JetBrainsMono Nerd Font` (via `brew install --cask font-jetbrains-mo
 ```zsh
 font pick            # choose from a list with a live preview
 font                 # list the fonts (same as font-commands)
+font now             # just the font and size in use
 font fira-code       # switch both terminals; offers to install it if missing
 font size 15         # change the size
 font install         # download every font in the list that is missing

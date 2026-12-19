@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# fzf-commands — cheat sheet for fzf, the fuzzy finder: pick from a list by
+# typing parts of a name. To search inside files, see rg-commands.
+#
+# "Our commands" is read from zsh/.zshrc: every function that runs fzf, with
+# the comment above it.
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+case "${1:-}" in
+  -h|--help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+
+k() { printf 'K\t%s\t%s\n' "$1" "$2"; }
+s() { printf 'S\t%s\n' "$1"; }
+
+{
+  printf 'T\tfzf\tfind by name; rg-commands searches inside files\n'
+
+  s 'At the prompt'
+  k 'C-r' 'search command history'
+  k 'C-t' 'insert file paths at the cursor'
+  k 'M-c' 'cd into a subdirectory'
+  k 'Tab' 'complete anything, with a preview (fzf-tab)'
+
+  s 'Our commands'
+  awk '
+    /^# / { about = substr($0, 3); next }
+    /^[a-z][a-z0-9_-]*\(\) *\{/ { name = $0; sub(/\(.*/, "", name); desc = about; next }
+    /^}/ { name = "" }
+    name != "" && /(^|[ (|])fzf / { print "K\t" name "\t" desc; name = "" }
+    { about = "" }
+  ' "$HERE/../zsh/.zshrc"
+  k 'font pick' 'choose the terminal font, previewed live'
+
+  s 'Inside the list'
+  k 'C-j C-k' 'down, up (arrows work too)'
+  k 'Enter' 'accept'
+  k 'Esc' 'cancel'
+  k 'Tab' 'mark several, in Ctrl+t'
+  k '?' 'show the whole command, in Ctrl+r'
+  k ', .' 'switch group, in Tab completion'
+
+  s 'What to type'
+  k 'foo bar' 'matches both, in any order'
+  k "'foo" 'exactly foo, not fuzzy'
+  k '^foo' 'starts with foo'
+  k 'foo$' 'ends with foo'
+  k '!foo' 'does not contain foo'
+  k 'foo | bar' 'either one'
+
+  s 'In a pipe'
+  k 'CMD | fzf' 'pick one line of any output'
+  k 'CMD | fzf -m' 'pick several, with Tab'
+  k 'nvim "$(fzf)"' 'use the pick as an argument'
+  k "fzf --preview 'bat {}'" 'show a preview; {} is the current line'
+} | "$HERE/cheatsheet-render"
