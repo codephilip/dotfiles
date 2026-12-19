@@ -70,7 +70,7 @@ in `docker/aliases.sh`; `dkclean` is a function in `.zshrc`.
 |---|---|---|
 | `dclean` | `docker system prune` | Stopped containers, unused networks, dangling images, build cache. Asks first |
 | `dcleanf` | `docker system prune -af` | All of the above plus **every image not used by a running container**. Does not ask |
-| `dkclean` | `docker system prune -af --volumes` | All of the above plus **unused volumes**, which is where databases keep their data. Does not ask |
+| `dkclean` | `docker system prune -a --volumes` | All of the above plus **unused volumes**, which is where databases keep their data. Asks first |
 
 !!! danger "`dkclean` deletes data"
     A Postgres container that is stopped when you run it loses its volume,

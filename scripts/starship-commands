@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# starship-commands — cheat sheet for switching the prompt's style.
+#
+#   starship-commands      the styles starship ships, and the one in use
+#
+# The `prompt` command itself is a function in zsh/.zshrc.
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PRESET_FILE="$HERE/../starship-preset.toml"
+
+case "${1:-}" in
+  -h|--help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+
+command -v starship >/dev/null || { echo "starship is not installed: brew install starship" >&2; exit 1; }
+
+k() { printf 'K\t%s\t%s\n' "$1" "$2"; }
+s() { printf 'S\t%s\n' "$1"; }
+
+describe() {
+  case "$1" in
+    bracketed-segments)   echo 'each item in [brackets]; closest to our own' ;;
+    catppuccin-powerline) echo 'solid colour blocks, Catppuccin colours' ;;
+    gruvbox-rainbow)      echo 'solid colour blocks, Gruvbox colours' ;;
+    jetpack)              echo 'minimal, with details on the right' ;;
+    nerd-font-symbols)    echo 'the starship default, with icons' ;;
+    no-empty-icons)       echo 'the default, hiding icons with no version' ;;
+    no-nerd-font)         echo 'the default, without Nerd Font icons' ;;
+    no-runtime-versions)  echo 'the default, without version numbers' ;;
+    pastel-powerline)     echo 'solid colour blocks, pastel colours' ;;
+    plain-text-symbols)   echo 'the default, with words instead of icons' ;;
+    pure-preset)          echo 'very minimal: path, branch, prompt' ;;
+    tokyo-night)          echo 'solid colour blocks, Tokyo Night colours' ;;
+    *)                    echo 'starship preset' ;;
+  esac
+}
+
+active=ours
+[[ -r $PRESET_FILE ]] && active=$(sed -n '1s/^# preset: //p' "$PRESET_FILE")
+
+{
+  printf 'T\tPrompt styles\tactive: %s\n' "$active"
+
+  s 'Switch'
+  k 'prompt NAME' 'use a style from the list below'
+  k 'prompt reset' 'back to our own prompt'
+  k 'prompt' 'show the active style and the list'
+  k 'exec zsh' 'apply a switch in shells that were already open'
+
+  s 'Styles'
+  while read -r name; do
+    [[ -n $name ]] && k "$name" "$(describe "$name")"
+  done < <(starship preset --list)
+
+  s 'Colours'
+  k 'theme NAME' 'recolours our own prompt only'
+
+  s 'Inspect'
+  k 'starship explain' 'what each part of the current prompt means'
+  k 'starship timings' 'how long each part takes'
+
+  printf 'N\tPictures of every style: https://starship.rs/presets/\n'
+} | "$HERE/cheatsheet-render"

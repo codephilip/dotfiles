@@ -35,4 +35,4 @@ dclf      → follow compose logs
 ## Cleanup
 dclean    → system prune
 dcleanf   → prune all unused images too (no prompt)
-dkclean   → …and unused VOLUMES — deletes data (no prompt)
+dkclean   → …and unused VOLUMES — deletes data (asks first)

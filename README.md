@@ -107,7 +107,21 @@ tmux theme pick      # tmux status line styles: CPU, RAM, user@host, k8s, AWS…
 
 git-commands         # keys and aliases, read live from the config. Also:
                      #   kube- tmux- nvim- herdr- lima-commands (--full: the long notes)
+                     #   starship- font-commands list the prompt styles and fonts
                      #   zsh- vim- docker- theme-commands print a bat cheatsheet
+```
+
+### Fonts and prompt styles
+
+```bash
+font                        # list the fonts (also: font-commands)
+font fira-code              # switch Ghostty and Alacritty, installing it if needed
+font size 15                # change the size
+font install                # new machine: download every font in the list
+
+prompt                      # list the prompt styles (also: starship-commands)
+prompt pure-preset          # switch to one of starship's presets
+prompt reset                # back to our own prompt
 ```
 
 ### Themes
@@ -158,7 +172,7 @@ Inside Neovim: press `Space` and wait, and which-key lists everything.
 ├── bootstrap             symlinks + tool report  (make install / verify / tools)
 ├── Makefile              entry point for everything
 ├── nvim/                 Neovim: init.lua, lua/config, lua/plugins, lazy-lock.json
-├── zsh/                  .zshrc (→ ~/.zshrc), prompt fallback, vendored fzf-tab
+├── zsh/                  .zshrc (→ ~/.zshrc), vendored fzf-tab
 ├── tmux/tmux.conf        → ~/.tmux.conf
 ├── git/                  gitconfig (→ ~/.gitconfig), global ignore, aliases
 ├── ghostty/  alacritty/  terminals
@@ -167,7 +181,7 @@ Inside Neovim: press `Space` and wait, and which-key lists everything.
 ├── docker/  k8s/         aliases, lazydocker and k9s configs
 ├── gh/  gh-dash/         GitHub CLI and PR dashboard
 ├── herdr/config.toml     herdr, the agent workspace manager
-├── scripts/              theme, newscript, windows-setup, gen-starship.py, *-commands
+├── scripts/              theme, font, newscript, windows-setup, gen-starship.py, *-commands
 ├── command-cheatsheets/  long-form terminal references (--full)
 └── docs/  mkdocs.yml     the docs site
 ```

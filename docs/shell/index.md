@@ -110,6 +110,22 @@ don't hand-edit. The icons are Private Use Area codepoints, which editors and
 diff tooling silently drop; the generator emits them as `\uXXXX` escapes so
 the file stays pure ASCII.
 
+### Switching style
+
+`prompt <name>` swaps our prompt for one of starship's presets:
+
+```zsh
+prompt                 # list the styles (same as starship-commands)
+prompt pure-preset     # switch; new shells use it too
+prompt reset           # back to our own
+```
+
+The choice is saved in `~/.config/starship-preset.toml`, which is untracked, so
+it stays on this machine. Presets keep their own colours; only our own prompt
+follows the theme. Shells that were already open need `exec zsh`.
+
+### Our own prompt
+
 Colours follow the active [theme](../theming.md) automatically: all three
 palettes live in `starship.toml`, and `theme <name>` writes
 `starship-current.toml` with the `palette` line swapped. `$STARSHIP_CONFIG`
@@ -120,15 +136,11 @@ an opaque terminal cell and would punch a solid strip through Ghostty's blur.
 The generator asserts on any `bg:` and refuses to build, so it cannot
 regress by accident.
 
-!!! tip "The fast fallback"
-    starship costs ~17ms per prompt in a git repo, ~5ms outside one, plus
-    ~5ms of `starship init` per shell. `starship timings` puts ~11ms of that
-    in `git_status` + `git_branch`; the toolchain chips are under 1ms each,
-    so there is nothing useful to trim.
-
-    `zsh/prompt.zsh` is a hand-rolled pure-zsh powerline prompt that does the
-    same job in ~9ms using a single `git status --porcelain=v2` call. It is
-    kept working and tested — `.zshrc` has a commented line to switch back.
+starship costs ~17ms per prompt in a git repo, ~5ms outside one, plus ~5ms of
+`starship init` per shell. `starship timings` puts ~11ms of that in
+`git_status` + `git_branch`; the toolchain chips are under 1ms each, so there is
+nothing useful to trim. If starship isn't installed, `.zshrc` falls back to a
+plain path and `❯`.
 
 ## Functions
 
@@ -143,7 +155,7 @@ listed on [Aliases and functions](aliases.md).
 | `fbr` | fuzzy-switch git branch |
 | `ports` | list listening ports |
 | `killport <n>` | kill whatever holds that port |
-| `dkclean` | `docker system prune -af --volumes` |
+| `dkclean` | `docker system prune -a --volumes`; asks first |
 | `kctxp` | print current kube context |
 
 ## Cheatsheets
@@ -153,6 +165,7 @@ keymap shows up without editing anything (add `--full` for the long notes):
 
 ```bash
 git-commands  kube-commands  tmux-commands  nvim-commands  herdr-commands  lima-commands
+starship-commands  font-commands
 ```
 
 Long-form references from `command-cheatsheets/`, rendered with `bat`:

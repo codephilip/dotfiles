@@ -24,37 +24,21 @@ setopt PUSHD_SILENT
 
 setopt INTERACTIVE_COMMENTS   # allow # comments when typing commands
 
-# Emacs-style line editing. Selected here, before any plugin binds a
-# key, because zsh starts in vi mode when $EDITOR contains "vi" -- and
-# EDITOR=nvim does. Selected at the bottom instead, every earlier
-# plain `bindkey` (autosuggestions' Ctrl-Space) lands in the viins
-# keymap and silently vanishes when this switches to emacs.
+# Emacs-style line editing. Must come before any plugin binds a key:
+# EDITOR=nvim makes zsh start in vi mode, and bindings made there are
+# lost on switching.
 bindkey -e
 
 # -------------------------
 # Paths
 #
-# Built as a zsh array rather than a string so that:
-#   typeset -U path   drops duplicates, keeping the FIRST occurrence —
-#                     which is what preserves the precedence below across
-#                     repeated `exec zsh` / sourcing of this file.
-#   $^path(N-/)       drops entries that aren't existing directories.
-#                     N = no-match-is-empty, - = follow symlinks, / = dirs.
-#
-# Order is precedence: these are prepended, so Homebrew's tools win over
-# the macOS system copies in /usr/bin.
+# Earlier entries win, so Homebrew's tools beat the macOS copies.
+# typeset -U drops duplicates; (N-/) drops directories that don't exist.
 # -------------------------
 export SCRIPTS="$HOME/.config/scripts"
 
-# Homebrew lives at a different prefix depending on the machine:
-# /opt/homebrew on Apple Silicon, /usr/local on Intel,
-# /home/linuxbrew/.linuxbrew on Linux. Hardcoding one means the other
-# silently gets nothing -- no error, just a shell quietly missing its
-# completions and plugins.
-#
-# Probed rather than asking `brew --prefix`, which spawns a subprocess
-# on every single shell start. `brew shellenv` exports HOMEBREW_PREFIX,
-# so a login profile that already ran it wins.
+# Homebrew's prefix differs by machine: Apple Silicon, Intel, Linux.
+# Probed because `brew --prefix` would cost a subprocess per shell.
 if [[ -z ${HOMEBREW_PREFIX:-} ]]; then
   for _p in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
     if [[ -x $_p/bin/brew ]]; then
@@ -67,10 +51,7 @@ fi
 
 path=(
   $HOME/bin
-  # Claude Code's native installer drops its binary here, as do uv, pipx
-  # and `cargo install --root ~/.local`. Without this, `claude` is
-  # installed and still "command not found" -- which is exactly what
-  # happened on mac-mini-1.
+  # claude, uv, pipx
   $HOME/.local/bin
   $SCRIPTS
   ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/bin}
@@ -96,31 +77,20 @@ export SAVEHIST=50000
 export EDITOR="nvim"
 export VISUAL="nvim"
 
-# k9s ignores XDG on macOS and uses ~/Library/Application Support/k9s,
-# which would leave its config outside this repo -- unversioned, and
-# missing the generated skin. Point it at ~/.config/k8s/k9s, next to
-# the kubectl aliases.
-# Verify with `k9s info`, which prints the paths it resolved.
+# k9s ignores XDG on macOS; keep its config in this repo.
 export K9S_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/k8s/k9s"
 
 # =========================================================
 # Theme
 #
-# One palette drives zsh, nvim, ghostty, alacritty, bat and delta.
-# theme/palettes/<name>.sh holds the THEME_* values; theme/current
-# names the active one. Switch with `theme <name>` -- the wrapper
-# function near the bottom of this file re-execs the shell so the
-# change lands immediately.
-#
-# This must be sourced BEFORE the bat and fzf sections below, which
-# read THEME_* to build BAT_THEME and FZF_DEFAULT_OPTS.
+# theme/palettes/<name>.sh holds the THEME_* colours; theme/current names
+# the active one. Sourced before bat and fzf below, which read them.
 # =========================================================
 export THEME_CONFIG="$HOME/.config/theme"
 
 _load_theme() {
   local name='' f
-  # current.shell is set by `theme <name> shell` to give fzf, bat and the
-  # autosuggestions a different theme from everything else.
+  # current.shell (from `theme <name> shell`) overrides theme/current.
   for f in "$THEME_CONFIG/current.shell" "$THEME_CONFIG/current"; do
     if [[ -r $f ]]; then
       name=${"$(<"$f")"//[[:space:]]/}
@@ -130,8 +100,6 @@ _load_theme() {
   [[ -z $name ]] && name='tokyonight'
 
   local palette="$THEME_CONFIG/palettes/$name.sh"
-  # Fall back rather than leaving every THEME_* unset, which would
-  # silently produce an uncoloured prompt and empty fzf --color flags.
   [[ -r $palette ]] || palette="$THEME_CONFIG/palettes/tokyonight.sh"
   [[ -r $palette ]] && source "$palette"
 }
@@ -142,10 +110,6 @@ _load_theme
 # -------------------------
 export LESS="-R --mouse --wheel-lines=3"
 export LESSOPEN="| bat --paging=never --style=plain %s"
-# Set from the active palette. Note that tokyonight_night is not a bat
-# built-in -- `theme` installs the .tmTheme and runs `bat cache
-# --build`. Before that existed this variable named a theme bat did not
-# have, so it was silently falling back to bat's default.
 export BAT_THEME="${THEME_BAT:-ansi}"
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"   # syntax-highlighted man pages
 export MANROFFOPT="-c"
@@ -238,9 +202,8 @@ alias nvimrc='nvim ~/.config/nvim/init.lua'
 # -------------------------
 # Command cheatsheets
 # -------------------------
-# git-, kube-, tmux-, nvim-, herdr- and lima-commands are scripts in ~/.config/scripts
-# that read the live config (add --full for the long notes below); no alias here,
-# because an alias would shadow them.
+# The live ones (git-commands, tmux-commands, ...) are in scripts/. Don't
+# alias those names: an alias would shadow the script.
 alias k8s-commands='kube-commands'
 alias docker-commands='bat ~/.config/command-cheatsheets/docker.md'
 alias zsh-commands='bat ~/.config/command-cheatsheets/zsh.md'
@@ -288,31 +251,20 @@ fbr() {
 }
 
 # -------------------------
-# theme — wrapper around scripts/theme
-#
-# The script rewrites the generated config fragments, but BAT_THEME,
-# FZF_DEFAULT_OPTS and the prompt's colours were all expanded into
-# this shell's environment at startup. Re-exec so they are rebuilt;
-# read-only subcommands skip that.
-#
-# Other already-open shells need `exec zsh` themselves. Ghostty needs
-# ⌘⇧, and nvim needs a restart — it has no CLI config reload.
+# theme — run scripts/theme, then restart the shell if colours changed
 # -------------------------
 theme() {
   command theme "$@" || return $?
 
   case "${1:-}" in
-    ''|current|list|ls|show|swatch|regen|commands|cheat|cheatsheet|find|search|add|import|remove|rm|-h|--help|help) return 0 ;;
+    ''|current|list|ls|show|swatch|regen|reload|commands|cheat|cheatsheet|find|search|add|import|remove|rm|-h|--help|help) return 0 ;;
   esac
 
   exec zsh
 }
 
 # -------------------------
-# tmux theme — status line styles (scripts/tmux-theme)
-#
-# tmux has no `theme` command, so `tmux theme ...` is free to route to
-# the style switcher; everything else goes to tmux untouched.
+# tmux theme ... — status line styles (scripts/tmux-theme)
 # -------------------------
 tmux() {
   if [[ ${1:-} == theme || ${1:-} == themes ]]; then
@@ -324,10 +276,28 @@ tmux() {
 }
 
 # -------------------------
+# prompt NAME — switch to a starship preset; `prompt reset` for our own.
+# Saved in starship-preset.toml (untracked). See starship-commands.
+# -------------------------
+prompt() {
+  local file="$HOME/.config/starship-preset.toml" preset
+  case "${1:-}" in
+    '') starship-commands ;;
+    reset)
+      command rm -f "$file"
+      exec zsh ;;
+    *)
+      preset=$(starship preset "$1") || return 1
+      print -r -- "# preset: $1"$'\n'"$preset" >| "$file"
+      export STARSHIP_CONFIG="$file" ;;
+  esac
+}
+
+# -------------------------
 # Docker / K8s helpers
 # -------------------------
-dkclean() {
-  docker system prune -af --volumes
+dkclean() {   # no -f, so docker lists what goes and asks first
+  docker system prune -a --volumes
 }
 
 kctxp() {
@@ -355,13 +325,7 @@ fi
 
 # --- 1. fzf: Ctrl-R history, Ctrl-T files, Alt-C cd ---
 if command -v fzf &>/dev/null; then
-  # Derived from the active palette rather than hardcoded. The old
-  # values mixed two themes -- #719cd6 and #9d7cd8 are nordfox, on a
-  # tokyonight #c0caf5 foreground.
-  #
-  # bg:-1 and gutter:-1 mean "terminal default", i.e. keep fzf's own
-  # background transparent so Ghostty's blur shows through it instead
-  # of fzf painting an opaque panel over the glass.
+  # bg:-1 keeps fzf transparent so the terminal's blur shows through.
   export FZF_DEFAULT_OPTS="
     --height=60% --layout=reverse --border=rounded --info=inline
     --color=bg:-1,gutter:-1,bg+:$THEME_BG_HL
@@ -380,53 +344,35 @@ if command -v fzf &>/dev/null; then
   export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always --icons {}'"
   export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window=down:3:hidden:wrap --bind '?:toggle-preview'"
 
-  # fzf >= 0.48 ships `fzf --zsh`; fall back to the shipped scripts.
-  #
-  # NB: sourcing this under `zsh -ic` with no tty prints "can't change
-  # option: zle" twice. That is an artifact of there being no terminal
-  # to attach a line editor to -- it does not happen in a real shell,
-  # and is not worth guarding. Confirmed with `script -q /dev/null
-  # zsh -lic ...`, which is silent.
-  if fzf --zsh &>/dev/null; then
-    source <(fzf --zsh)
+  # fzf >= 0.48 prints its own integration; older ones ship scripts.
+  if _fzf_init=$(fzf --zsh 2>/dev/null); then
+    eval "$_fzf_init"
   else
-    # Candidate layouts, in order: brew (either prefix, via
-    # HOMEBREW_PREFIX), a Debian/Ubuntu package, and the git-clone
-    # install that fzf's own install script produces.
-    for _d in ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/opt/fzf/shell} \
-              /usr/share/doc/fzf/examples \
-              $HOME/.fzf/shell; do
-      if [ -f "$_d/key-bindings.zsh" ]; then
-        source "$_d/key-bindings.zsh"
-        [ -f "$_d/completion.zsh" ] && source "$_d/completion.zsh"
-        break
-      fi
+    for _d in $HOMEBREW_PREFIX/opt/fzf/shell /usr/share/doc/fzf/examples ~/.fzf/shell; do
+      [[ -f $_d/key-bindings.zsh ]] || continue
+      source $_d/key-bindings.zsh
+      [[ -f $_d/completion.zsh ]] && source $_d/completion.zsh
+      break
     done
     unset _d
   fi
+  unset _fzf_init
 fi
 
 # --- 2. fzf-tab: fuzzy tab completion with previews ---
 [ -f ~/.config/zsh/plugins/fzf-tab/fzf-tab.plugin.zsh ] \
   && source ~/.config/zsh/plugins/fzf-tab/fzf-tab.plugin.zsh
 
-# Source the first candidate that exists, so a plugin installed any of
-# the usual ways is found instead of only the one layout. Returns
-# non-zero if none matched, which lets the caller skip its config.
+# Source the first file that exists: Homebrew, distro package or git clone.
 _source_first() {
   local f
   for f in "$@"; do
-    if [ -n "$f" ] && [ -f "$f" ]; then
-      source "$f"
-      return 0
-    fi
+    [[ -f $f ]] && { source "$f"; return 0; }
   done
   return 1
 }
 
 # --- 3. autosuggestions: ghost text from history, -> to accept ---
-# brew (either prefix) / distro package / a clone under zsh/plugins,
-# which is how fzf-tab is vendored here.
 if _source_first \
      ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh} \
      /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
@@ -444,36 +390,17 @@ command -v zoxide &>/dev/null && eval "$(zoxide init zsh)"
 command -v mise &>/dev/null && eval "$(mise activate zsh)"
 
 # --- 5. prompt: starship ---
-# Bracketed-segment style with Nerd Font icons — see starship.toml, which
-# is generated (icons are Private Use Area codepoints; the generator
-# emits them as \uXXXX escapes so the file stays ASCII and diffable).
-#
-# STARSHIP_CONFIG points at the GENERATED copy, not starship.toml itself:
-# `theme <name>` writes starship-current.toml with the palette line
-# swapped, so switching themes never dirties the tracked file.
-#
-# Styles are foreground-only, no backgrounds — a styled background is an
-# opaque cell and would punch a solid strip through Ghostty's blur.
-#
-# Cost: ~17ms per prompt in a git repo (~5ms outside one) plus ~5ms init,
-# against ~9ms for the hand-rolled zsh/prompt.zsh. Per `starship timings`
-# that is almost entirely git_status + git_branch; the language chips are
-# under 1ms each. To go back to the fast prompt, comment out this block
-# and uncomment the prompt.zsh line below.
+# First one that exists: a preset picked with `prompt`, our prompt in the
+# active theme's colours (generated by `theme`), the tracked source.
 if command -v starship &>/dev/null; then
-  export STARSHIP_CONFIG="$HOME/.config/starship-current.toml"
-  # Fall back to the tracked config if `theme regen` has not run yet.
-  [ -r "$STARSHIP_CONFIG" ] || export STARSHIP_CONFIG="$HOME/.config/starship.toml"
+  for _f in ~/.config/starship-{preset,current}.toml ~/.config/starship.toml; do
+    [[ -r $_f ]] && { export STARSHIP_CONFIG=$_f; break; }
+  done
+  unset _f
   eval "$(starship init zsh)"
 else
-  # starship missing — use the native prompt rather than zsh's default.
-  [ -f ~/.config/zsh/prompt.zsh ] && source ~/.config/zsh/prompt.zsh
+  PROMPT='%F{blue}%~%f %(?.%F{green}.%F{red})❯%f '
 fi
-
-# The fast fallback: a hand-rolled powerline prompt in pure zsh, one git
-# subprocess per prompt. Kept working and tested; swap the block above
-# for this line if starship's 17ms ever starts to show.
-# [ -f ~/.config/zsh/prompt.zsh ] && source ~/.config/zsh/prompt.zsh
 
 # --- 6. syntax highlighting: MUST be the last plugin sourced ---
 _source_first \
@@ -495,12 +422,7 @@ bindkey '^[[B' down-line-or-beginning-search
 bindkey '^[[1;5C' forward-word              # Ctrl-Right
 bindkey '^[[1;5D' backward-word             # Ctrl-Left
 
-# TUIs on a key, from any prompt. Whatever is half-typed stays put:
-# the widget runs the tool against the terminal and redraws the line
-# afterwards rather than going through BUFFER and history. The keys
-# they replace are dead weight in emacs mode -- ^G is send-break,
-# which Ctrl-C already does, and ^O is accept-line-and-down-history.
-# lg / ld (git/aliases.sh, docker/aliases.sh) still work when typed.
+# TUIs on a key, from any prompt; a half-typed line is kept.
 _tui_lazygit()    { zle -I; lazygit    </dev/tty; zle reset-prompt; }
 _tui_lazydocker() { zle -I; lazydocker </dev/tty; zle reset-prompt; }
 zle -N _tui_lazygit
