@@ -41,6 +41,31 @@ vm new kali kali-full -p "kali-linux-headless nuclei subfinder"
 
 It takes several minutes and about 10 GB of disk.
 
+## Check it works
+
+```bash
+vm sh kali ip -br -4 addr                  # lima0 is the VM's own IP
+vm sh kali curl -sI https://www.kali.org   # internet and DNS
+vm sh kali nmap -sV -p 22 localhost        # nmap finds the VM's own SSH
+```
+
+With the full toolset (`kali-linux-headless`):
+
+```bash
+vm sh kali-full msfconsole --version
+vm sh kali-full sqlmap --version
+vm sh kali-full searchsploit openssh       # search the offline exploit database
+```
+
+A first real scan, of the Mac itself from inside Kali:
+
+```bash
+vm sh kali
+sudo nmap -sS -F $(ip route show default dev lima0 | awk '{print $3}')
+```
+
+Only scan machines you own or have written permission to test.
+
 ## Good to know
 
 - **Save work in `/mnt/share`** (`~/vms/<name>` on the Mac). Deleting a VM

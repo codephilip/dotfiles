@@ -67,6 +67,9 @@ command -v limactl >/dev/null || die "limactl not found: brew install lima"
 case "$1" in
   recipes) for f in "$RECIPES"/*.yaml; do basename "$f" .yaml; done ;;
   new)     shift; new "$@" ;;
-  sh)      [[ $# -ge 2 ]] || die "which VM? (vm list)"; shift; exec limactl shell --workdir / "$@" ;;
+  sh)      # Open in the VM's home: msfconsole crashes when started in /.
+           [[ $# -ge 2 ]] || die "which VM? (vm list)"; shift
+           home=$(limactl list "$1" --format '{{.Config.User.Home}}') || exit 1
+           exec limactl shell --workdir "$home" "$@" ;;
   *)       exec limactl "$@" ;;
 esac
