@@ -169,8 +169,7 @@ Inside Neovim: press `Space` and wait, and which-key lists everything.
 ├── herdr/config.toml     herdr, the agent workspace manager
 ├── scripts/              theme, newscript, windows-setup, gen-starship.py, *-commands
 ├── command-cheatsheets/  long-form terminal references (--full)
-├── docs/  mkdocs.yml     the docs site
-└── brief/                one-page executive brief (→ docs/assets/*.pdf)
+└── docs/  mkdocs.yml     the docs site
 ```
 
 Some files are **generated and gitignored**: `ghostty/theme.conf`,

@@ -3,10 +3,6 @@
 Working reference for the setup in `~/.config`. Everything here describes what is
 actually installed and configured, not what could be.
 
-!!! tip "Looking for the one-page summary?"
-    The [executive brief](assets/executive-brief.pdf) is a print-ready PDF covering the
-    Neovim config in seven pages. This site is the long form.
-
 ## The stack
 
 | Layer | Choice | Why |
@@ -142,5 +138,4 @@ nvim --headless "+Lazy! sync" +qa
 cd ~/.config
 make serve     # live-reload on http://127.0.0.1:8000
 make docs      # build static site into ./site
-make pdf       # regenerate the executive brief PDF
 ```
