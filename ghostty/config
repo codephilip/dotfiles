@@ -78,7 +78,7 @@ window-inherit-font-size = true
 
 
 # --- Font ------------------------------------------------
-font-family = DejaVuSansM Nerd Font
+font-family = FiraCode Nerd Font
 font-size = 15
 
 # Alacritty's [font.offset] y = 1 nudged the baseline for line

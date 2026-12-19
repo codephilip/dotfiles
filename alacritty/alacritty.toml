@@ -61,15 +61,15 @@ option_as_alt = "OnlyLeft"
 size = 15
 
 [font.normal]
-family = "DejaVuSansM Nerd Font"
+family = "FiraCode Nerd Font"
 style = "Regular"
 
 [font.bold]
-family = "DejaVuSansM Nerd Font"
+family = "FiraCode Nerd Font"
 style = "Bold"
 
 [font.italic]
-family = "DejaVuSansM Nerd Font"
+family = "FiraCode Nerd Font"
 style = "Italic"
 
 [font.offset]
