@@ -127,6 +127,7 @@ nav:
       - Aliases and functions: shell/aliases.md
   - tmux: tmux.md
   - Docker and Kubernetes: containers.md
+  - Virtual machines: vms.md
   - Terminal: terminal.md
   - Theming: theming.md
   - Git: git.md

@@ -48,6 +48,8 @@ LINKS=(
 BREW_FORMULAE=(bat btop delta eza fd fzf gh herdr jq k9s lazydocker lazygit mise mtr ncdu neovim node ripgrep
                shellcheck starship tlrc tmux tree-sitter-cli watch zoxide
                zsh-autosuggestions zsh-syntax-highlighting)
+# VMs from lima/*.yaml (scripts/vm). The recipes are for Apple silicon Macs.
+[[ $OSTYPE == darwin* ]] && BREW_FORMULAE+=(lima)
 
 # Tools the config uses that Homebrew is not necessarily the source of.
 # Each can arrive by several routes -- a native installer, npm, pip,

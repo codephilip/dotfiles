@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# lima-commands — cheat sheet for VMs, with the recipes and VMs on this machine.
+#
+#   lima-commands          the cheat sheet
+#   lima-commands --full   lima/README.md, the longer notes
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LIMA_DIR="$HERE/../lima"
+
+case "${1:-}" in
+  -h|--help) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --full)    exec bat "$LIMA_DIR/README.md" ;;
+esac
+
+k() { printf 'K\t%s\t%s\n' "$1" "$2"; }
+s() { printf 'S\t%s\n' "$1"; }
+
+{
+  printf 'T\tVirtual machines\tvm wraps limactl\n'
+
+  s 'Create'
+  k 'vm new kali' 'create and start a VM from lima/kali.yaml'
+  k 'vm new kali lab' 'same recipe, named lab'
+  k 'vm new kali lab -p "a b"' 'with these apt packages instead'
+
+  s 'Use'
+  k 'vm list' 'every VM and whether it is running'
+  k 'vm sh NAME' 'open a shell'
+  k 'vm sh NAME CMD' 'run one command'
+  k 'vm start NAME' 'boot it'
+  k 'vm stop NAME' 'shut it down, freeing its memory'
+  k '~/vms/NAME' 'shared folder; /mnt/share in the VM'
+
+  s 'Change'
+  k 'vm edit NAME' 'change CPU, memory or packages (stop it first)'
+  k 'vm clone NAME NEW' 'copy a VM (stop it first)'
+  k 'vm delete -f NAME' 'delete the VM; ~/vms/NAME is kept'
+
+  s 'Recipes'
+  for f in "$LIMA_DIR"/*.yaml; do
+    k "$(basename "$f" .yaml)" "$(sed -n '1s/^# //p' "$f" | sed 's/ Create with:.*//')"
+  done
+
+  s 'VMs on this machine'
+  if ! command -v limactl >/dev/null; then
+    k 'limactl' 'not installed: brew install lima'
+  else
+    vms=$(limactl list --format $'{{.Name}}\t{{.Status}}, {{.CPUs}} CPUs' 2>/dev/null || true)
+    if [[ -n $vms ]]; then
+      while IFS=$'\t' read -r name info; do k "$name" "$info"; done <<<"$vms"
+    else
+      k 'none' 'create one with: vm new kali'
+    fi
+  fi
+
+  printf 'N\tlima-commands --full for the longer notes. Full desktop: use UTM.\n'
+} | "$HERE/cheatsheet-render"

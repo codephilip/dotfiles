@@ -51,6 +51,7 @@ itself lives in [`bootstrap`](bootstrap) (`BREW_FORMULAE`, `BREW_CASKS`).
 | | `gh` | GitHub CLI; also runs the gh-dash PR dashboard extension |
 | **Containers** | `lazydocker` | Docker TUI |
 | | `k9s` | Kubernetes TUI |
+| **VMs** | `lima` | Linux VMs from the YAML in `lima/`; `vm new kali` (macOS only, see [docs/vms.md](docs/vms.md)) |
 | **Runtimes** | `mise` | per-project node / python / go versions from `mise.toml` |
 | **System** | `btop` | process and resource monitor |
 | | `mtr` | traceroute and ping combined |
@@ -105,7 +106,7 @@ tmux theme pick      # tmux status line styles: CPU, RAM, user@host, k8s, AWS…
                      #   (tmux theme commands for the rest; C-a S inside tmux)
 
 git-commands         # keys and aliases, read live from the config. Also:
-                     #   kube- tmux- nvim- herdr-commands (--full: the long notes)
+                     #   kube- tmux- nvim- herdr- lima-commands (--full: the long notes)
                      #   zsh- vim- docker- theme-commands print a bat cheatsheet
 ```
 

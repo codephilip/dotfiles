@@ -1,0 +1,78 @@
+# Kali Linux, command line only. Create with: vm new kali
+#
+# Kali ships its cloud image as a tarball, which Lima can't open, so scripts/vm
+# downloads, checks and unpacks it using the next two lines. To move to a new
+# release, update both and the image location below.
+# vm-image: https://kali.download/cloud-images/kali-2026.3/kali-linux-2026.3-cloud-genericcloud-arm64.tar.xz
+# vm-sha256: 99710b573bf64fb6d995fac564923c1d24881cad6a2002ea9c88f4fb48cf78af
+minimumLimaVersion: 2.3.0
+
+# Apple's native hypervisor: no emulation, so the guest must be ARM64.
+vmType: vz
+arch: aarch64
+
+images:
+- location: "~/.cache/vm-images/kali-2026.3-arm64.raw"
+  arch: aarch64
+
+cpus: 4
+memory: 6GiB
+disk: 60GiB
+
+user:
+  name: kali
+
+# Only this folder is shared. The Mac home directory is NOT visible in the VM.
+mounts:
+- location: "~/vms/{{.Name}}"
+  mountPoint: /mnt/share
+  writable: true
+
+networks:
+# Own IP on a private subnet, NATed by macOS. Becomes the default route (metric 100),
+# beating Lima's built-in user-mode NIC (metric 200), so scans use a real IP stack.
+- vzNAT: true
+
+# The VM can't reach services bound to 127.0.0.1 on the Mac via host.lima.internal.
+networkOpts:
+  hostLoopback: false
+
+# Don't republish ports opened in the VM onto the Mac's localhost. Use the VM's IP.
+portForwards:
+- guestIP: 0.0.0.0
+  guestIPMustBeZero: false
+  proto: any
+  ignore: true
+
+# Keep Mac SSH keys and agent out of the VM.
+ssh:
+  loadDotSSHPubKeys: false
+  forwardAgent: false
+
+containerd:
+  system: false
+  user: false
+
+# Space-separated apt packages. Override at creation with:
+#   vm new kali -p "kali-linux-headless nuclei subfinder"
+param:
+  packages: "nmap tcpdump bind9-dnsutils netcat-traditional curl"
+
+# Runs on every boot, so it must be safe to repeat.
+provision:
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    # Kali disables services by default, including the one that rebuilds network
+    # config at boot. Without this, the VM has no network after its first restart.
+    systemctl enable netplan-configure.service
+    # Install whatever is in param.packages that isn't already there.
+    missing=()
+    for p in $PARAM_packages; do
+      dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' || missing+=("$p")
+    done
+    [ ${#missing[@]} -eq 0 ] && exit 0
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y "${missing[@]}"

@@ -236,7 +236,7 @@ alias nvimrc='nvim ~/.config/nvim/init.lua'
 # -------------------------
 # Command cheatsheets
 # -------------------------
-# git-, kube-, tmux-, nvim- and herdr-commands are scripts in ~/.config/scripts
+# git-, kube-, tmux-, nvim-, herdr- and lima-commands are scripts in ~/.config/scripts
 # that read the live config (add --full for the long notes below); no alias here,
 # because an alias would shadow them.
 alias k8s-commands='kube-commands'

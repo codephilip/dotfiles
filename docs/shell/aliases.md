@@ -161,6 +161,7 @@ and one key notation (`Ctrl+a c`, `Alt+j`, `Space ff`), drawn by
 | `tmux-commands` | `~/.tmux.conf`, loaded into a throwaway tmux server (your sessions are untouched) |
 | `nvim-commands` | every keymap with a `desc`, from a headless nvim, grouped by the which-key groups |
 | `herdr-commands` | herdr's defaults plus the `[keys]` overrides in `herdr/config.toml`, and what is still unbound |
+| `lima-commands` | the `vm` commands, plus the recipes and VMs on this machine |
 
 A new alias needs no other change: a short comment after a blank line in an
 aliases file (`# Get`) starts a section. A tmux binding shows its `-N` note, a

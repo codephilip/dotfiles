@@ -1,0 +1,47 @@
+# Clean Ubuntu LTS server. Create with: vm new ubuntu
+# For trying things out, or testing ./bootstrap on Linux.
+minimumLimaVersion: 2.3.0
+
+# Lima downloads this image itself.
+base: template:_images/ubuntu-lts
+
+cpus: 4
+memory: 4GiB
+disk: 40GiB
+
+# Only this folder is shared. The Mac home directory is NOT visible in the VM.
+mounts:
+- location: "~/vms/{{.Name}}"
+  mountPoint: /mnt/share
+  writable: true
+
+# Ports opened in the VM appear on the Mac's localhost (Lima's default), so a
+# web server on :3000 in here is http://localhost:3000 there.
+
+ssh:
+  loadDotSSHPubKeys: false
+  forwardAgent: false
+
+containerd:
+  system: false
+  user: false
+
+# Space-separated apt packages. Override at creation with: vm new ubuntu -p "git zsh"
+param:
+  packages: "git curl build-essential"
+
+# Runs on every boot, so it must be safe to repeat.
+provision:
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    # Install whatever is in param.packages that isn't already there.
+    missing=()
+    for p in $PARAM_packages; do
+      dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' || missing+=("$p")
+    done
+    [ ${#missing[@]} -eq 0 ] && exit 0
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y "${missing[@]}"

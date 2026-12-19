@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# vm — create Linux VMs from the recipes in ~/.config/lima (wraps limactl).
+#
+#   vm recipes                    list the recipes
+#   vm new kali                   create and start a VM called "kali"
+#   vm new kali lab -p "a b"      call it "lab" and install these apt packages
+#   vm sh kali                    open a shell in it
+#   vm list | stop | start | delete ...    passed straight to limactl
+#
+# Files in ~/vms/<name> on the Mac are /mnt/share in the VM.
+set -euo pipefail
+
+RECIPES="${XDG_CONFIG_HOME:-$HOME/.config}/lima"
+die() { echo "vm: $*" >&2; exit 1; }
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+
+# Recipes whose image Lima can't open carry "# vm-image:" and "# vm-sha256:".
+fetch_image() {
+  local recipe=$1 url sha dest tmp
+  url=$(sed -n 's/^# vm-image: //p' "$recipe")
+  [[ -n $url ]] || return 0
+  sha=$(sed -n 's/^# vm-sha256: //p' "$recipe")
+  [[ -n $sha ]] || die "$recipe has vm-image but no vm-sha256"
+  dest=$(sed -n 's/^- location: "\(.*\.raw\)"$/\1/p' "$recipe" | head -1)
+  [[ -n $dest ]] || die "no .raw image location in $recipe"
+  dest="${dest/#\~/$HOME}"
+  [[ -f $dest ]] && return 0
+
+  mkdir -p "$(dirname "$dest")"
+  tmp=$(mktemp -d "$(dirname "$dest")/.fetch.XXXXXX")
+  # shellcheck disable=SC2064  # expand now: tmp is local
+  trap "rm -rf '$tmp'" EXIT
+  echo "Downloading $url"
+  curl -fL --progress-bar -o "$tmp/image.tar.xz" "$url"
+  echo "$sha  $tmp/image.tar.xz" | shasum -a 256 -c - >/dev/null || die "checksum mismatch, nothing installed"
+  tar -xSf "$tmp/image.tar.xz" -C "$tmp" disk.raw
+  mv "$tmp/disk.raw" "$dest"
+}
+
+new() {
+  local recipe=${1:-} name packages="" args=()
+  [[ -n $recipe ]] || die "which recipe? (vm recipes)"
+  shift
+  name=$recipe
+  if [[ $# -gt 0 && $1 != -* ]]; then name=$1; shift; fi
+  if [[ $# -gt 0 ]]; then
+    [[ $1 == -p && $# -eq 2 ]] || die 'usage: vm new <recipe> [name] [-p "packages"]'
+    packages=$2
+    [[ $packages =~ ^[a-z0-9.+:\ -]+$ ]] || die "odd characters in package list"
+    args=(--set ".param.packages = \"$packages\"")
+  fi
+  local file="$RECIPES/$recipe.yaml"
+  [[ -f $file ]] || die "no recipe $file"
+  if limactl list -q 2>/dev/null | grep -qxF -- "$name"; then
+    die "$name already exists (vm start $name, or vm delete -f $name first)"
+  fi
+  fetch_image "$file"
+  mkdir -p "$HOME/vms/$name"
+  limactl start --name="$name" --tty=false --timeout=30m ${args[@]+"${args[@]}"} "$file"
+}
+
+case "${1:-}" in
+  ""|-h|--help|help) usage; exit 0 ;;
+esac
+command -v limactl >/dev/null || die "limactl not found: brew install lima"
+
+case "$1" in
+  recipes) for f in "$RECIPES"/*.yaml; do basename "$f" .yaml; done ;;
+  new)     shift; new "$@" ;;
+  sh)      [[ $# -ge 2 ]] || die "which VM? (vm list)"; shift; exec limactl shell --workdir / "$@" ;;
+  *)       exec limactl "$@" ;;
+esac

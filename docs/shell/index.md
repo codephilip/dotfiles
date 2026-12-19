@@ -152,7 +152,7 @@ Live cheat sheets, read from the config every time they run, so a new alias or
 keymap shows up without editing anything (add `--full` for the long notes):
 
 ```bash
-git-commands  kube-commands  tmux-commands  nvim-commands  herdr-commands
+git-commands  kube-commands  tmux-commands  nvim-commands  herdr-commands  lima-commands
 ```
 
 Long-form references from `command-cheatsheets/`, rendered with `bat`:
