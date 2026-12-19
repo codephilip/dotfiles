@@ -6,11 +6,6 @@
 # read the comments there before rearranging.
 # =========================================================
 
-# -------------------------
-# Performance first
-# -------------------------
-ZSH_DISABLE_COMPFIX=true
-
 setopt NO_CASE_GLOB
 setopt EXTENDED_GLOB
 
@@ -19,8 +14,7 @@ setopt HIST_IGNORE_ALL_DUPS
 setopt HIST_IGNORE_SPACE      # a leading space keeps a command out of history
 setopt HIST_REDUCE_BLANKS
 setopt HIST_VERIFY            # expand !! and confirm before running
-setopt INC_APPEND_HISTORY
-setopt SHARE_HISTORY
+setopt SHARE_HISTORY          # append as you go and read other shells' commands
 
 # Directory navigation
 setopt AUTO_CD                # `nvim/` instead of `cd nvim/`
@@ -161,15 +155,23 @@ export MANROFFOPT="-c"
 # =========================================================
 autoload -Uz compinit
 
-# Rebuild the completion cache at most once a day; otherwise load it as-is.
-# This is the single biggest zsh startup win.
+# Load the completion cache as-is; this is the single biggest zsh startup
+# win. Rebuild it only when it is missing, a day old, or older than a
+# completion directory -- brew touches those on install, so a new tool
+# completes in the next shell. Deleted first because compinit keeps an
+# old dump whose file count happens to match.
 _zcompdump="${ZDOTDIR:-$HOME}/.zcompdump"
-if [[ -n $_zcompdump(#qN.mh+24) ]]; then
+_stale=($_zcompdump(N.mh+24))
+for _d in $fpath; do
+  [[ $_d -nt $_zcompdump ]] && _stale+=($_d)
+done
+if (( $#_stale )); then
+  command rm -f "$_zcompdump"
   compinit -d "$_zcompdump"
 else
   compinit -C -d "$_zcompdump"
 fi
-unset _zcompdump
+unset _zcompdump _stale _d
 
 zstyle ':completion:*' menu no                      # fzf-tab replaces the menu
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'   # case-insensitive
@@ -482,8 +484,14 @@ _source_first \
 # -------------------------
 # Key bindings (emacs mode is selected near the top)
 # -------------------------
-bindkey '^[[A' history-search-backward      # Up  = prefix search, not plain history
-bindkey '^[[B' history-search-forward       # Down
+# Up/Down search history for everything typed so far. The similarly named
+# history-search-backward matches only the first word, so `git ch` + Up
+# would land on any git command.
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
 bindkey '^[[1;5C' forward-word              # Ctrl-Right
 bindkey '^[[1;5D' backward-word             # Ctrl-Left
 
