@@ -61,15 +61,15 @@ option_as_alt = "OnlyLeft"
 size = 15
 
 [font.normal]
-family = "RobotoMono Nerd Font"
+family = "DejaVuSansM Nerd Font"
 style = "Regular"
 
 [font.bold]
-family = "RobotoMono Nerd Font"
+family = "DejaVuSansM Nerd Font"
 style = "Bold"
 
 [font.italic]
-family = "RobotoMono Nerd Font"
+family = "DejaVuSansM Nerd Font"
 style = "Italic"
 
 [font.offset]
