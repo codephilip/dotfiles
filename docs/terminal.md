@@ -32,6 +32,7 @@ Installed: `JetBrainsMono Nerd Font` (via `brew install --cask font-jetbrains-mo
 ### Switching font
 
 ```zsh
+font pick            # choose from a list with a live preview
 font                 # list the fonts (same as font-commands)
 font fira-code       # switch both terminals; offers to install it if missing
 font size 15         # change the size
@@ -39,6 +40,10 @@ font install         # download every font in the list that is missing
 font install hack    # or just the ones you name
 font "PT Mono"       # any installed font, by its full name
 ```
+
+`font pick` changes the font of the terminal itself as you move through the list,
+because a preview pane cannot show a different font. ++enter++ keeps it, ++esc++
+puts the old one back. It lists installed fonts only.
 
 Ghostty and Alacritty both pick up the change straight away. (On Ghostty older
 than 1.4, press ++cmd+shift+comma++.) Downloads come from

@@ -145,6 +145,7 @@ Stock `rm` does **not** ask. On a server, `rm -i` is yours to remember.
 | `theme <name>` | Switch the [theme](../theming.md) everywhere, then restart the shell |
 | `theme` / `theme list` | Show the active theme / list the available ones |
 | `theme next` | Cycle to the next theme |
+| `font pick` | Choose a font from a list, previewed live in the terminal |
 | `font <name>` | Switch the font in Ghostty and Alacritty. `font` lists them, `font size 15` changes the size |
 | `prompt <name>` | Switch the prompt to a starship preset. `prompt` lists them, `prompt reset` goes back to ours |
 

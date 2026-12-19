@@ -114,6 +114,7 @@ git-commands         # keys and aliases, read live from the config. Also:
 ### Fonts and prompt styles
 
 ```bash
+font pick                   # choose from a list, previewed live  ← start here
 font                        # list the fonts (also: font-commands)
 font fira-code              # switch Ghostty and Alacritty, installing it if needed
 font size 15                # change the size

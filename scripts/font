@@ -2,6 +2,7 @@
 # font — pick the terminal font, for Ghostty and Alacritty together.
 #
 #   font                  the fonts to choose from, and the one in use
+#   font pick             choose from a list, previewing live in this terminal
 #   font NAME             switch to it, offering to install it if needed
 #   font "Some Font"      any installed font, by its full name
 #   font size 15          change the size
@@ -85,6 +86,11 @@ replace() {
   rm -f "$tmp"
 }
 
+write_family() {
+  replace "$GHOSTTY" 'font-family = ' "font-family = $1"
+  replace "$ALACRITTY" 'family = ' "family = \"$1\""
+}
+
 done_msg() {
   printf '%s, size %s\n' "$(family_now)" "$(size_now)"
   "$HERE/theme" reload   # Alacritty watches its config and needs no nudge
@@ -96,6 +102,7 @@ list() {
   {
     printf 'T\tFonts\tactive: %s, size %s\n' "$now" "$(size_now)"
     printf 'S\tSwitch\n'
+    printf 'K\tfont pick\tchoose from a list with a live preview; Esc cancels\n'
     printf 'K\tfont NAME\tuse a font from the list; offers to download it\n'
     printf 'K\tfont size 15\tchange the size\n'
     printf 'K\tfont "Some Font"\tany other installed font, by its full name\n'
@@ -132,11 +139,57 @@ set_font() {
   fi
 
   case "$family" in *['"\']*) die 'font names cannot contain quotes or backslashes' ;; esac
-  replace "$GHOSTTY" 'font-family = ' "font-family = $family"
-  replace "$ALACRITTY" 'family = ' "family = \"$family\""
+  write_family "$family"
   done_msg
   [[ $family == *Nerd* || $family == *' NF' ]] \
     || echo 'Note: this is not a Nerd Font, so some icons may look off or be missing.'
+}
+
+# What the picker shows beside the list: the characters fonts differ on.
+sample() {
+  local b=$'\033[1m' i=$'\033[3m' d=$'\033[2m' g=$'\033[32m' y=$'\033[33m' c=$'\033[36m' r=$'\033[0m'
+  printf '\n  %s%s%s\n\n' "$b" "$1" "$r"
+  printf '  abcdefghijklmnopqrstuvwxyz\n  ABCDEFGHIJKLMNOPQRSTUVWXYZ\n  0123456789  {}[]()<>  @#$%%&*\n\n'
+  printf '  %slook-alikes%s  0O  1lI|  5S  8B  rn m  `'"'"'"\n' "$d" "$r"
+  printf '  %sligatures%s    -> => != == >= <= |> ::\n' "$d" "$r"
+  printf '  %sicons%s        \357\201\273 \357\220\230 \356\234\230 \356\230\247 \357\200\227\n' "$d" "$r"
+  printf '  %sstyles%s       regular %sbold%s %sitalic%s\n\n' "$d" "$r" "$b" "$r" "$i" "$r"
+  printf '  %sconst%s %stotal%s = items.%sfilter%s(x => x.id !== %s10%s)\n' "$c" "$r" "$b" "$r" "$g" "$r" "$y" "$r"
+  printf '  %s// the quick brown fox jumps over the lazy dog%s\n' "$d" "$r"
+}
+
+# A pane cannot show another font, so moving through the list switches the
+# real one. The configs are put back first whatever happens, then the
+# choice, if any, is applied as usual.
+pick() {
+  command -v fzf >/dev/null || die 'font pick needs fzf'
+  local now choice name family cask about rows='' first=''
+  now=$(family_now)
+  while IFS='|' read -r name family cask about; do
+    [[ -n $family ]] && installed "$family" || continue
+    if [[ $family == "$now" ]]; then first="$name"$'\t'"$family"$'\t'"$about (active)"$'\n'
+    else rows+="$name"$'\t'"$family"$'\t'"$about"$'\n'; fi
+  done <<<"$FONTS"
+
+  BACKUP=$(mktemp -d)
+  cp "$GHOSTTY" "$BACKUP/ghostty"; cp "$ALACRITTY" "$BACKUP/alacritty"
+  restore() {
+    [[ -d $BACKUP ]] || return 0
+    cat "$BACKUP/ghostty" > "$GHOSTTY"; cat "$BACKUP/alacritty" > "$ALACRITTY"
+    rm -rf "$BACKUP"
+    "$HERE/theme" reload >/dev/null
+  }
+  trap restore EXIT
+  trap 'exit 130' INT TERM HUP
+
+  choice=$(printf '%s' "$first$rows" | FONT_SELF="$HERE/font" fzf --prompt='font › ' \
+    --layout=reverse --height=100% --delimiter='\t' --with-nth=1,3 --tabstop=18 \
+    --bind='focus:execute-silent("$FONT_SELF" _preview {2})' \
+    --preview='"$FONT_SELF" _sample {2}' --preview-window=right,55%,border-left \
+    --header='enter: keep   esc: cancel') || { restore; echo 'cancelled, font unchanged'; return 0; }
+
+  restore
+  set_font "${choice%%$'\t'*}"
 }
 
 install_fonts() {
@@ -166,7 +219,10 @@ set_size() {
 
 case "${1:-}" in
   ''|list|ls)     list ;;
-  -h|--help|help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h|--help|help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  pick)           pick ;;
+  _preview)       write_family "$2"; "$HERE/theme" reload >/dev/null ;;   # used by pick
+  _sample)        sample "$2" ;;
   size)           set_size "${2:-}" ;;
   install)        shift; install_fonts "$@" ;;
   *)              set_font "$1" ;;
