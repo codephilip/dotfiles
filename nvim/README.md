@@ -40,7 +40,7 @@ lua/plugins/    one file per concern
   git.lua         gitsigns, gitlinker
   terminal.lua    FTerm (floating shell + lazygit)
   ai.lua          claudecode.nvim, CodeCompanion, copilot.lua
-  markdown.lua    in-buffer rendering, tables, mkdocs
+  markdown.lua    in-buffer rendering, browser preview, tables, mkdocs
   review.lua      codediff, diffview + octo (PR review)
 ```
 

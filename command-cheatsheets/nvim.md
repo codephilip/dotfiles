@@ -500,6 +500,9 @@ Toggle table mode / realign table:
 CSV selection → table:
 <Space>mT
 
+Preview this file in the browser (again to stop):
+<Space>mb
+
 Start / stop `mkdocs serve` and open the browser:
 <Space>mp
 

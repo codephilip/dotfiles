@@ -392,6 +392,7 @@ works anywhere above an `mkdocs.yml`.
 | ++space++ ++m++ ++t++ | Toggle table mode (<code>&#124;</code> re-aligns as you type) |
 | ++space++ ++m++ ++r++ | Realign the table under the cursor |
 | ++space++ ++m++ ++shift+t++ | Tableize a selection (CSV → markdown table) |
+| ++space++ ++m++ ++b++ | Start/stop a browser preview of this file |
 | ++space++ ++m++ ++p++ | Start/stop `mkdocs serve` and open the browser |
 
 ++space++ ++m++ ++x++ cycles `[ ]` → `[x]` → `[ ]` and promotes a plain list

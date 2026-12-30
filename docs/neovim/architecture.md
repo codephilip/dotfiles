@@ -49,7 +49,7 @@ time — set it late and half your bindings land on the wrong key.
         ├── format.lua      conform (format on save)
         ├── git.lua         gitsigns, gitlinker
         ├── review.lua      codediff, diffview + octo (PR review)
-        ├── markdown.lua    render-markdown, table mode, mkdocs serve
+        ├── markdown.lua    markview, live-preview, table mode, mkdocs serve
         ├── terminal.lua    FTerm float + lazygit
         └── ai.lua          claudecode, codecompanion, copilot
 ```

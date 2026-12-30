@@ -17,7 +17,7 @@ For the same bindings sorted by *task* rather than by plugin, see
 | Git | gitsigns, gitlinker, FTerm (hosts lazygit) | `git.lua`, `terminal.lua` |
 | PR review and diffs | codediff, diffview, octo | `review.lua` (+ `config/review.lua`) |
 | AI | claudecode, codecompanion, copilot (+ the context helpers) | `ai.lua` (+ `config/context.lua`) |
-| Markdown | render-markdown, vim-table-mode | `markdown.lua` |
+| Markdown | markview, live-preview, vim-table-mode | `markdown.lua` |
 | Interface | tokyonight, solarized-osaka, catppuccin, lualine, barbar, alpha, which-key, nvim-colorizer, nvim-web-devicons | `ui.lua` |
 | Editing | nvim-autopairs | `explore.lua` |
 | Plumbing | lazy.nvim, plenary | `config/lazy.lua` |
@@ -518,21 +518,32 @@ Neovim, such as Claude Code in another tmux pane, a web chat, or a PR comment.
 ## Markdown
 
 `markdown.lua` is built for editing this repo's mkdocs site, not for taking notes.
-There is deliberately no browser preview. A GitHub-flavoured preview would get
-`!!!` admonitions and `===` tabs wrong, so ++space++ ++m++ ++p++ runs the real
-`mkdocs serve` instead.
+There are two browser previews: ++space++ ++m++ ++b++ opens any markdown file as a
+GitHub-style page, and ++space++ ++m++ ++p++ runs the real `mkdocs serve`. Use the
+second for `docs/`, because the first shows `!!!` admonitions and `===` tabs as
+plain text.
 
-### render-markdown.nvim
+### markview.nvim
 
-[`MeanderingProgrammer/render-markdown.nvim`](https://github.com/MeanderingProgrammer/render-markdown.nvim)
-renders headings, code blocks, tables, checkboxes and links in the buffer. Only
-in normal / command / terminal mode, and the cursor line stays raw. It also
-renders CodeCompanion chat buffers. `markdown.lua` adds highlighting for
+[`OXY2DEV/markview.nvim`](https://github.com/OXY2DEV/markview.nvim)
+renders headings, code blocks, tables, checkboxes and links in the buffer.
+Insert mode shows the raw source. It also renders CodeCompanion chat buffers. `markdown.lua` adds highlighting for
 Material's `!!!` and `===` syntax on top.
 
 | Keys | Does |
 |---|---|
 | ++space++ ++u++ ++m++ | Toggle rendering |
+
+### live-preview.nvim
+
+[`brianhuster/live-preview.nvim`](https://github.com/brianhuster/live-preview.nvim)
+opens the current file in the browser and updates it as you type. It serves the
+file's own folder on a free localhost port, so images reached through `../` don't
+load.
+
+| Keys | Does |
+|---|---|
+| ++space++ ++m++ ++b++ | Start / stop the browser preview (markdown only) |
 
 ### vim-table-mode
 

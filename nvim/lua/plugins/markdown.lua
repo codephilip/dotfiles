@@ -5,21 +5,19 @@
 -- docs/, the cheatsheets, and README.md. The setup is built around that
 -- rather than around note-taking.
 --
--- Deliberately NOT a browser-preview plugin. markdown-preview.nvim and
--- friends render *GitHub* markdown, but docs/ is mkdocs-material:
--- `!!! tip` admonitions, `=== "Tab"` content tabs and the Material
--- theme. A browser preview would show those as literal text, i.e. be
--- wrong in exactly the places it matters. For a true preview of the
--- site, `make serve` already exists — <leader>mp below wires it up.
---
--- So: render in-buffer for editing, mkdocs for the real thing.
+-- Three ways to read a file, by what they get right:
+--   <leader>um  markview, in the buffer
+--   <leader>mb  live-preview.nvim: any .md file as a GitHub-style page
+--   <leader>mp  mkdocs serve: the real site. docs/ is mkdocs-material,
+--               and a GitHub-style page shows `!!! tip` admonitions and
+--               `=== "Tab"` content tabs as literal text.
 --
 -- Prose options (wrap, linebreak, spell, conceallevel) are set by the
 -- "prose" FileType autocmd in config/autocmds.lua, not here.
 -- =========================================================
 
 -- --- mkdocs-material syntax ------------------------------
--- render-markdown handles GitHub callouts (`> [!NOTE]`) but has no idea
+-- markview handles GitHub callouts (`> [!NOTE]`) but has no idea
 -- about Material's `!!! tip` / `=== "Tab"`, which are the two
 -- constructs this repo uses most (19 admonitions across docs/). To
 -- treesitter they are ordinary paragraph text, so they'd sit in the
@@ -132,8 +130,40 @@ local function toggle_checkbox()
   end
 end
 
+-- --- Browser preview -------------------------------------
+-- Opens this file in the browser, updating as you type. Pressing it
+-- again on the same file stops the server; on another file, switches.
+local browser_file = nil
+
+local function browser_toggle()
+  local lp = require("livepreview")
+  local file = vim.api.nvim_buf_get_name(0)
+  if file == "" or vim.fn.filereadable(file) == 0 then
+    vim.notify("Save the file before previewing it", vim.log.levels.WARN)
+    return
+  end
+
+  if lp.is_running() and browser_file == file then
+    vim.cmd("LivePreview close")
+    browser_file = nil
+    return
+  end
+
+  -- A free port each time, so previews in two nvims don't collide.
+  local tcp = assert(vim.uv.new_tcp())
+  assert(tcp:bind("127.0.0.1", 0))
+  local port = tcp:getsockname().port
+  tcp:close()
+
+  -- dynamic_root serves the file's own folder, so this works whatever
+  -- the cwd is. Images reached through ../ won't load.
+  require("livepreview.config").set({ port = port, dynamic_root = true })
+  vim.cmd("LivePreview start")
+  browser_file = file
+end
+
 -- --- mkdocs serve ----------------------------------------
--- The real preview. Starts `mkdocs serve` next to the nearest
+-- The real docs site. Starts `mkdocs serve` next to the nearest
 -- mkdocs.yml and opens the browser; pressing it again stops the server.
 local mkdocs_job = nil
 
@@ -180,77 +210,49 @@ end
 return {
   -- In-buffer rendering ---------------------------------------------------
   -- Draws headings, code blocks, tables, bullets, checkboxes and links as
-  -- styled text in the buffer itself. `render_modes` leaves insert mode
-  -- raw, and anti_conceal un-renders the line under the cursor, so you
-  -- always edit the real source and only ever *read* the pretty version.
+  -- styled text in the buffer itself; insert mode shows the raw source.
   {
-    "MeanderingProgrammer/render-markdown.nvim",
-    dependencies = {
-      "nvim-treesitter/nvim-treesitter",
-      "nvim-tree/nvim-web-devicons",
-    },
-    ft = { "markdown", "codecompanion" },
+    "OXY2DEV/markview.nvim",
+    lazy = false, -- it lazy-loads itself; its README warns against doing it here
+    dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = {
-      -- codecompanion's chat buffer is markdown; rendering it makes the
-      -- AI responses far easier to skim.
-      file_types = { "markdown", "codecompanion" },
-
-      -- Raw source in insert mode. Without this you are editing text
-      -- that is shifted by the rendered padding, which feels awful.
-      render_modes = { "n", "c", "t" },
-      anti_conceal = { enabled = true, above = 0, below = 0 },
-
-      -- The prose autocmd sets conceallevel=2/concealcursor=nc. Restate
-      -- the defaults here so toggling render off restores *those* rather
-      -- than the global values (which are 0 and "", i.e. raw markers
-      -- everywhere).
-      win_options = {
-        conceallevel = { default = 2, rendered = 3 },
-        concealcursor = { default = "nc", rendered = "" },
+      preview = {
+        -- codecompanion's chat is a nofile buffer, which markview skips by
+        -- default. Allow that one, but not scratch buffers and floats. A true
+        -- here overrides markview's own filetype check, so test it as well.
+        condition = function(buf)
+          local bo = vim.bo[buf]
+          return bo.filetype == "codecompanion" or (bo.filetype == "markdown" and bo.buftype ~= "nofile")
+        end,
       },
-
-      heading = {
-        sign = false, -- the sign column is already busy with git + diagnostics
-        width = "block",
-        left_pad = 0,
-        right_pad = 2,
-        icons = { "󰲡 ", "󰲣 ", "󰲥 ", "󰲧 ", "󰲩 ", "󰲫 " },
-      },
-
-      code = {
-        style = "full",
-        width = "block",
-        border = "thin",
-        left_pad = 2,
-        right_pad = 2,
-        language_pad = 2,
-        min_width = 45,
-      },
-
-      bullet = { icons = { "●", "○", "◆", "◇" } },
-
-      checkbox = {
-        unchecked = { icon = "󰄱 " },
-        checked = { icon = "󰱒 ", scope_highlight = "@markup.strikethrough" },
-      },
-
-      pipe_table = { preset = "round" },
-
-      -- LaTeX rendering shells out to `latex2text`, which isn't installed
-      -- and isn't wanted — off, so it doesn't warn on every $ in prose.
-      latex = { enabled = false },
-
-      -- Offer heading/link completion from render-markdown's own source
-      -- in addition to marksman's.
-      completions = { lsp = { enabled = true } },
     },
     keys = {
-      { "<leader>um", "<cmd>RenderMarkdown buf_toggle<cr>", desc = "Toggle markdown render" },
+      { "<leader>um", "<cmd>Markview toggle<cr>", desc = "Toggle markdown render" },
     },
     config = function(_, opts)
-      require("render-markdown").setup(opts)
+      require("markview").setup(opts)
+      -- The chat gets its filetype after its window opens, and markview only
+      -- checks on opening, so attach it by hand.
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("phil_markview_chat", { clear = true }),
+        pattern = "codecompanion",
+        callback = vim.schedule_wrap(function(ev)
+          if vim.api.nvim_buf_is_valid(ev.buf) and not require("markview.state").buf_attached(ev.buf) then
+            require("markview.actions").attach(ev.buf)
+          end
+        end),
+      })
       setup_mkdocs_syntax()
     end,
+  },
+
+  -- Browser preview -------------------------------------------------------
+  {
+    "brianhuster/live-preview.nvim",
+    cmd = "LivePreview",
+    keys = {
+      { "<leader>mb", browser_toggle, desc = "Toggle browser preview", ft = "markdown" },
+    },
   },
 
   -- Tables ----------------------------------------------------------------
