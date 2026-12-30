@@ -17,7 +17,7 @@ every tool.
 | Editor | Neovim ≥ 0.12 | lazy.nvim, native LSP, fzf-lua, blink.cmp, conform, Claude Code + CodeCompanion + Copilot |
 | Shell | zsh, no framework | starship prompt, fzf, fzf-tab, zoxide, eza, autosuggestions |
 | Multiplexer | tmux | prefix `Ctrl-a`, auto-attaches over SSH |
-| Terminal | Ghostty (Alacritty fallback) | JetBrainsMono Nerd Font, blur/glass |
+| Terminal | Ghostty (Alacritty fallback) | a Nerd Font (`font pick`), blur/glass |
 | Git | git + delta + lazygit + gh / gh-dash | PR review inside Neovim (diffview, octo) |
 | Containers | docker / kubectl aliases, lazydocker, k9s | configs pulled back into `~/.config` |
 | Theme | `tokyonight` · `gruvbox` · `matrix` · `synthwave` · … (`theme list`) | `theme pick` or `theme <name>` switches every tool at once |
@@ -43,7 +43,7 @@ itself lives in [`bootstrap`](bootstrap) (`BREW_FORMULAE`, `BREW_CASKS`).
 | | `tlrc` | `tldr <cmd>`: short, example-first man pages |
 | **Terminal** | `ghostty` | the daily terminal (macOS cask) |
 | | `alacritty` | fallback terminal |
-| | `font-jetbrains-mono-nerd-font` | the font everywhere; Nerd Font glyphs for icons |
+| | `font-jetbrains-mono-nerd-font` | the default font, with the icons everything uses; `font pick` switches |
 | | `tmux` | multiplexer, prefix `Ctrl-a`, auto-attaches over SSH |
 | | `herdr` | workspace manager for AI coding agents, prefix `Ctrl-b`; config in `herdr/` |
 | **Git** | `delta` | side-by-side, syntax-highlighted diffs for `git diff`/`log` |
@@ -112,6 +112,15 @@ git-commands         # keys and aliases, read live from the config. Also:
                      #   zsh- vim- docker- theme-commands print a bat cheatsheet
 ```
 
+### Virtual machines
+
+```bash
+vm new kali                 # create and start a Linux VM (or: vm new ubuntu)
+vm sh kali                  # open a shell in it
+vm list                     # every VM; vm stop / start / delete -f NAME
+lima-commands               # the full cheat sheet
+```
+
 ### Fonts and prompt styles
 
 ```bash
@@ -140,7 +149,7 @@ theme list                  # every theme, active one marked
 theme commands              # the full cheat sheet
 
 theme matrix nvim           # switch ONLY some tools: ghostty alacritty prompt
-theme synthwave tmux        #   shell nvim git k9s tmux herdr
+theme synthwave tmux        #   shell nvim git k9s tmux
 theme reset                 # put every tool back on the shared theme
 ```
 
@@ -184,7 +193,9 @@ Inside Neovim: press `Space` and wait, and which-key lists everything.
 ├── docker/  k8s/         aliases, lazydocker and k9s configs
 ├── gh/  gh-dash/         GitHub CLI and PR dashboard
 ├── herdr/config.toml     herdr, the agent workspace manager
-├── scripts/              theme, font, newscript, windows-setup, gen-starship.py, *-commands
+├── lima/                 Linux VM recipes, run with vm
+├── htop/                 process monitor layout
+├── scripts/              theme, font, vm, show-servers, newscript, windows-setup, gen-starship.py, *-commands
 ├── command-cheatsheets/  long-form terminal references (--full)
 └── docs/  mkdocs.yml     the docs site
 ```
@@ -218,6 +229,7 @@ make docs                      # strict build into ./site; fails on dead links
 | [Shell](docs/shell/index.md) | zsh, prompt, fzf bindings, aliases and functions |
 | [tmux](docs/tmux.md) | every key, stock and ours |
 | [Docker and Kubernetes](docs/containers.md) | aliases, lazydocker, k9s |
+| [Virtual machines](docs/vms.md) | Lima VMs with `vm`, memory sizing, UTM desktops |
 | [Terminal](docs/terminal.md) | Ghostty, Alacritty, fonts |
 | [Theming](docs/theming.md) | how one palette reaches every tool, adding a theme |
 | [Git](docs/git.md) | config, aliases, delta |

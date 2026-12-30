@@ -20,7 +20,10 @@ vm sh kali
 | `vm new kali lab -p "nmap sqlmap"` | Name it `lab` and replace the default package list |
 | `vm list` | Every VM and its status |
 | `vm sh kali` | Open a shell |
+| `vm sh kali nmap --version` | Run one command |
 | `vm stop kali` / `vm start kali` | Shut down / boot |
+| `vm restart kali` | Reboot |
+| `vm clone kali kali-2` | Copy a VM (stop it first) |
 | `vm delete -f kali` | Delete it. `~/vms/kali` is kept |
 
 `vm new`, `vm sh` and `vm recipes` are ours. Anything else goes straight to

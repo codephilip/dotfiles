@@ -26,7 +26,7 @@ on the right, so you can see that it registered.
     | Renumbering | Closing window 2 of 3 leaves 1 and 2, no gap |
     | Window names | Named after the pane's directory (`nvim-config`, not `zsh`) until you rename one |
     | Mouse on | Click to focus, drag a border to resize, scroll to enter copy mode |
-    | `escape-time` 10ms | The default 500ms makes ++escape++ in Neovim feel broken |
+    | `escape-time` 50ms | The default 500ms makes ++escape++ in Neovim feel broken |
     | Scrollback 50,000 lines | — |
     | Auto-attach over SSH | `.zshrc` attaches to the last session, or starts one, when `$SSH_CONNECTION` is set. Local shells are left alone |
 

@@ -6,6 +6,8 @@ own pages:
 - **git**: `gs`, `gl`, `gco`… on the [Git](../git.md#commands) page
 - **docker** and **kubectl**: `dps`, `kgp`, `ksh`… on the
   [Docker and Kubernetes](../containers.md) page
+- **Lima**: every `vm` command on the
+  [Virtual machines](../vms.md#commands) page
 
 `alias` with no arguments lists everything defined in the current shell, and
 `type <name>` tells you what a single one expands to.
@@ -28,6 +30,7 @@ a machine without this config.
     | `v <file>` | nvim |
     | `fv` | Fuzzy-find a file, open it in nvim |
     | `lg` / `ld` | lazygit / lazydocker |
+    | `vm new kali` / `vm sh kali` | Create a Linux VM / open a shell in it |
     | `ports` | Listening TCP ports |
     | `killport <n>` | Kill whatever holds port `n` |
     | `zreload` | Restart the shell after editing `.zshrc` |
@@ -142,13 +145,29 @@ Stock `rm` does **not** ask. On a server, `rm -i` is yours to remember.
 |---|---|
 | `ports` | List every listening TCP port and its process |
 | `killport <n>` | `kill -9` whatever holds port `n` |
+| `show-servers` | List the hosts in `~/.ssh/config` with address, user, port and key. `show-servers prod` filters, `--check` tests whether each one answers |
+| `newscript <name>` | Create an executable script in `~/.config/scripts` and open it |
 | `theme <name>` | Switch the [theme](../theming.md) everywhere, then restart the shell |
 | `theme` / `theme list` | Show the active theme / list the available ones |
 | `theme next` | Cycle to the next theme |
 | `font pick` | Choose a font from a list, previewed live in the terminal |
 | `font now` | Print the font and size in use |
 | `font <name>` | Switch the font in Ghostty and Alacritty. `font` lists them, `font size 15` changes the size |
+| `tmux theme pick` | Choose a [tmux status line style](../tmux.md), previewed live |
 | `prompt <name>` | Switch the prompt to a starship preset. `prompt` lists them, `prompt reset` goes back to ours |
+
+## Virtual machines
+
+`vm` is a script around [Lima](../vms.md), for Linux VMs on a Mac.
+
+| Command | Does |
+|---|---|
+| `vm recipes` | What can be created: `kali`, `ubuntu` |
+| `vm new kali` | Create and start one |
+| `vm sh kali` | Open a shell; add a command to run just that |
+| `vm list` | Every VM and whether it's running |
+| `vm start kali` / `vm stop kali` | Boot / shut down |
+| `vm delete -f kali` | Delete it, keeping `~/vms/kali` |
 
 ## Cheatsheets
 

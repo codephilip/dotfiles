@@ -13,6 +13,30 @@ vm start kali
 vm delete -f kali            # throw it away; ~/vms/kali is kept
 ```
 
+## Commands
+
+`vm new`, `vm sh` and `vm recipes` are ours. Everything else is passed straight
+to `limactl`, so any of its commands work after `vm`. There are no shorter
+aliases.
+
+| Command | Does |
+|---|---|
+| `vm` | Print the usage |
+| `vm recipes` | List the recipes |
+| `vm new kali` | Create and start a VM called `kali` |
+| `vm new kali lab` | The same recipe, with the VM named `lab` |
+| `vm new kali lab -p "nmap sqlmap"` | The same, with these packages instead of the recipe's |
+| `vm list` | Every VM, whether it's running, and its CPUs, memory and disk |
+| `vm sh kali` | Open a shell in the VM's home directory |
+| `vm sh kali nmap --version` | Run one command and come back |
+| `vm start kali` / `vm stop kali` | Boot / shut down, which frees its memory |
+| `vm restart kali` | Reboot it |
+| `vm edit kali --memory 8` | Change its RAM in GB (`--cpus 2` for cores). Stop it first |
+| `vm clone kali kali-2` | Copy a VM. Stop it first |
+| `vm delete -f kali` | Delete the VM. `~/vms/kali` is kept |
+
+## Recipes
+
 | Recipe | What it is |
 |---|---|
 | `kali` | Kali command line. Own IP behind NAT, can't reach the Mac's `127.0.0.1` |

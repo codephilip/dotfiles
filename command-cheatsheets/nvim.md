@@ -452,6 +452,22 @@ Diff against a branch or a PR:
 
 Branch switching lives in lazygit (<Space>gg).
 
+### Reviewing a branch or PR (diffview + octo)
+Whole branch vs main / one commit at a time:
+<Space>gv / <Space>gm
+
+History of this file:
+<Space>gf
+
+Close diffview:
+<Space>gx
+
+List open PRs / open this checkout's PR / open it in the browser:
+<Space>rl / <Space>ro / <Space>rb
+
+Start a review / resume a pending one / review one commit:
+<Space>rs / <Space>rr / <Space>rc
+
 ---
 
 ## 🤖 AI

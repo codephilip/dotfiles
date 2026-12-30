@@ -21,6 +21,7 @@ s() { printf 'S\t%s\n' "$1"; }
   printf 'T\tVirtual machines\tvm wraps limactl\n'
 
   s 'Create'
+  k 'vm recipes' 'list what can be created'
   k 'vm new kali' 'create and start a VM from lima/kali.yaml'
   k 'vm new kali lab' 'same VM contents, just named lab'
   k 'vm new kali lab -p "a b"' 'with these apt packages instead'
@@ -31,6 +32,7 @@ s() { printf 'S\t%s\n' "$1"; }
   k 'vm sh NAME CMD' 'run one command'
   k 'vm start NAME' 'boot it'
   k 'vm stop NAME' 'shut it down, freeing its memory'
+  k 'vm restart NAME' 'reboot it'
   k '~/vms/NAME' 'shared folder; /mnt/share in the VM'
 
   s 'Change'

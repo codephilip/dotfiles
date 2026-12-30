@@ -7,7 +7,7 @@ actually installed and configured, not what could be.
 
 | Layer | Choice | Why |
 |---|---|---|
-| Editor | Neovim ≥ 0.12 | 37 plugins, tuned for reading unfamiliar code |
+| Editor | Neovim ≥ 0.12 | 44 plugins, tuned for reading unfamiliar code |
 | Shell | zsh | starship prompt, fzf, zoxide, autosuggestions |
 | Terminal | Ghostty (Alacritty as fallback) | macOS 26 glass material, splits and tabs |
 | Multiplexer | tmux | auto-attaches over SSH |
@@ -39,8 +39,11 @@ covered on [Maintenance](maintenance.md).
 ├── alacritty/         fallback terminal
 ├── tmux/              multiplexer
 ├── herdr/             agent workspace manager (config.toml only)
+├── lima/              Linux VM recipes, run with `vm`
+├── docker/  k8s/      aliases, lazydocker and k9s configs
+├── htop/              process monitor layout
 ├── theme/             palettes + active theme; scripts/theme generates from these
-├── scripts/           theme switcher, starship generator, *-commands cheat sheets
+├── scripts/           theme, font, vm, show-servers, *-commands cheat sheets
 ├── bootstrap          symlinks + tool report; run via `make install`
 ├── command-cheatsheets/   long-form references (`<tool>-commands --full`)
 └── docs/              this site
@@ -89,6 +92,15 @@ fresh clone — `make install` writes them. Never hand-edit them; see
     deletes your volumes.
 
     [:octicons-arrow-right-24: Docker and Kubernetes](containers.md)
+
+-   __Virtual machines__
+
+    ---
+
+    Kali and Ubuntu on a Mac with one `vm` command, and how much memory to give
+    them.
+
+    [:octicons-arrow-right-24: Virtual machines](vms.md)
 
 -   __Terminal__
 

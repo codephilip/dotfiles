@@ -59,18 +59,19 @@ adding to the right file — there is no central registry to update.
 
 ## The load model
 
-Only **six** of the 37 plugins load when Neovim opens:
+Only **seven** of the 44 plugins load when Neovim opens:
 
 | Plugin | Why eager |
 |---|---|
 | `lazy.nvim` | the manager itself |
-| the active colourscheme | a colourscheme applied late causes a visible flash. Only the one `~/.config/theme/current` names; the other two stay on disk |
+| the active colourscheme | a colourscheme applied late causes a visible flash. Only the one `~/.config/theme/current` names; the others stay on disk |
 | `nvim-treesitter` | does not support lazy-loading |
 | `nvim-tree.lua` | so `nvim some/dir/` opens the tree |
 | `nvim-web-devicons` | needed by whatever draws first |
+| `markview.nvim` | does its own lazy-loading |
 | `alpha-nvim` | the start screen, on `VimEnter` |
 
-The other 31 wait for a trigger:
+The other 37 wait for a trigger:
 
 === "keys"
 

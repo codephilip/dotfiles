@@ -4,6 +4,9 @@ g         → git  (so g st = git status, and any git command works: g push, g s
 lg        → lazygit (TUI: ? lists keys, q quits)
 Ctrl-G    → lazygit, straight from the prompt
 
+Most also have a one-word form: gs, gl, gco, gcm "x", gpo, gsh (stash).
+Run git-commands to see both forms side by side.
+
 ## Status
 g st      → status
 g s       → short status (status -sb)

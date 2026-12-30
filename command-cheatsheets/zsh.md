@@ -342,3 +342,36 @@ zreload
 
 Edit the nvim config:
 nvimrc
+
+### Our commands
+Listening ports / kill whatever holds one:
+ports
+killport 3000
+
+SSH hosts, optionally testing each one:
+show-servers
+show-servers --check
+
+New script in ~/.config/scripts:
+newscript my-script
+
+Switch theme, font, prompt or tmux status line:
+theme pick
+font pick
+prompt
+tmux theme pick
+
+### Linux VMs (Lima)
+Create one / open a shell / run one command:
+vm new kali
+vm sh kali
+vm sh kali nmap --version
+
+List, stop, start, delete:
+vm list
+vm stop kali
+vm start kali
+vm delete -f kali
+
+Everything else:
+lima-commands

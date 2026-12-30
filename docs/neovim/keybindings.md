@@ -374,6 +374,7 @@ All ours, under ++space++ ++u++.
 | ++space++ ++u++ ++w++ / ++r++ | Wrap / relative line numbers |
 | ++space++ ++u++ ++d++ | Diagnostics |
 | ++space++ ++u++ ++c++ | Colour swatches |
+| ++space++ ++u++ ++shift+c++ | Pick a colourscheme, for this session only |
 | ++space++ ++u++ ++t++ | Treesitter context |
 | ++space++ ++u++ ++b++ | Inline git blame |
 | ++space++ ++u++ ++h++ | Inlay hints (on by default) |
