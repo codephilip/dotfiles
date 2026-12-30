@@ -130,6 +130,16 @@ local function toggle_checkbox()
   end
 end
 
+-- A free port for each preview, so two nvims, `make serve` or a leftover
+-- server never collide.
+local function free_port()
+  local tcp = assert(vim.uv.new_tcp())
+  assert(tcp:bind("127.0.0.1", 0))
+  local port = tcp:getsockname().port
+  tcp:close()
+  return port
+end
+
 -- --- Browser preview -------------------------------------
 -- Opens this file in the browser, updating as you type. Pressing it
 -- again on the same file stops the server; on another file, switches.
@@ -149,22 +159,17 @@ local function browser_toggle()
     return
   end
 
-  -- A free port each time, so previews in two nvims don't collide.
-  local tcp = assert(vim.uv.new_tcp())
-  assert(tcp:bind("127.0.0.1", 0))
-  local port = tcp:getsockname().port
-  tcp:close()
-
   -- dynamic_root serves the file's own folder, so this works whatever
   -- the cwd is. Images reached through ../ won't load.
-  require("livepreview.config").set({ port = port, dynamic_root = true })
+  require("livepreview.config").set({ port = free_port(), dynamic_root = true })
   vim.cmd("LivePreview start")
   browser_file = file
 end
 
 -- --- mkdocs serve ----------------------------------------
 -- The real docs site. Starts `mkdocs serve` next to the nearest
--- mkdocs.yml and opens the browser; pressing it again stops the server.
+-- mkdocs.yml and opens the browser; pressing it again, or quitting nvim,
+-- stops the server.
 local mkdocs_job = nil
 
 local function mkdocs_toggle()
@@ -187,7 +192,8 @@ local function mkdocs_toggle()
   end
 
   local root = vim.fs.dirname(found)
-  mkdocs_job = vim.system({ "mkdocs", "serve" }, { cwd = root, text = true }, function(res)
+  local addr = "127.0.0.1:" .. free_port()
+  mkdocs_job = vim.system({ "mkdocs", "serve", "--dev-addr", addr }, { cwd = root, text = true }, function(res)
     mkdocs_job = nil
     -- code 0 is a clean stop; 143 is the SIGTERM above. Anything else is
     -- a real failure worth surfacing, since the server is detached and
@@ -200,11 +206,21 @@ local function mkdocs_toggle()
     end
   end)
 
-  vim.notify("mkdocs serve → http://127.0.0.1:8000", vim.log.levels.INFO)
+  vim.notify("mkdocs serve → http://" .. addr, vim.log.levels.INFO)
   -- Give the server a moment to bind before the browser asks for it.
   vim.defer_fn(function()
-    vim.ui.open("http://127.0.0.1:8000")
+    vim.ui.open("http://" .. addr)
   end, 1500)
+
+  -- Without this the server outlives nvim.
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = vim.api.nvim_create_augroup("phil_mkdocs_serve", { clear = true }),
+    callback = function()
+      if mkdocs_job then
+        mkdocs_job:kill(15)
+      end
+    end,
+  })
 end
 
 return {
